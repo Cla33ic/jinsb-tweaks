@@ -1,17 +1,18 @@
 {
  "name": "cla33ic",
- "description": "Tweaks by cla33ic.",
+ "description": "Tweaks for the iPhone dock and Face ID lock icon.",
  "packages": [
   {
    "id": "com.cla33ic.dockplus",
    "name": "DockPlus",
-   "version": "1.0",
+   "version": "1.0.1",
    "author": "cla33ic",
-   "description": "Hides the dock's background and makes room for up to eight icons, which get smaller by themselves.",
+   "description": "Hides the dock's background and fits up to eight icons, which shrink to make room. Not for iPad or iPhone Duo.",
    "section": "Dock",
    "only": "bar",
-   "file": "packages/com.cla33ic.dockplus-1.0.json",
-   "sha256": "52132637f0512e2c51a87b2753b1dcd4d7db42306213054b6362952e37e88e6a"
+   "file": "packages/com.cla33ic.dockplus-1.0.1.json",
+   "sha256": "3040346582e01d6514bc5357192fedecfa5bb63e1971b1134311b8b27cd73dc0",
+   "icon": "icons/com.cla33ic.dockplus.png"
   },
   {
    "id": "com.cla33ic.lockicon",
@@ -24,5 +25,6 @@
    "sha256": "44161be8df5d3b7bd1e146cdfc837762b9281fedec19058a492b3382a0c17ea8",
    "icon": "icons/com.cla33ic.lockicon.png"
   }
- ]
+ ],
+ "icon": "icon.png"
 }

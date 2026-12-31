@@ -1,13 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
-  <rect width="180" height="180" fill="#1A35D8"/>
-  <g transform="translate(90 90) rotate(10) scale(.975)">
-    <rect x="50" y="-36" width="8" height="26" rx="3" fill="#0B0B0E"/>
-    <rect x="-54" y="-80" width="108" height="160" rx="27" fill="#0B0B0E"/>
-    <rect x="-42.75" y="-68.75" width="85.5" height="137.5" rx="15.75" fill="#FF7A1C"/>
-    <g fill="#FFF0DA" stroke="#FFF0DA" stroke-width="6" stroke-linejoin="round">
-      <path d="M-13 3H13V14.15L-0.35 36H0A14 14 0 0 1 14 50V67A14 14 0 0 1 -14 67V66.5L-9 65.6V66A8 8 0 0 0 7 66V51A7 7 0 0 0 0 44H-7V33.45L6.72 11H-13Z" transform="translate(-18.5 -32)"/>
-      <path d="M-13 3H13V14.15L-0.35 36H0A14 14 0 0 1 14 50V67A14 14 0 0 1 -14 67V66.5L-9 65.6V66A8 8 0 0 0 7 66V51A7 7 0 0 0 0 44H-7V33.45L6.72 11H-13Z" transform="translate(20.5 -32)"/>
-    </g>
-    <rect x="-14" y="-59" width="28" height="10" rx="5" fill="#0B0B0E"/>
-  </g>
+<defs>
+<linearGradient id="ground" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="180"><stop offset="0" stop-color="#173A58"/><stop offset="1" stop-color="#153653"/></linearGradient>
+<clipPath id="screen"><rect x="38.125" y="11.25" width="103.75" height="157.5" rx="20.8"/></clipPath>
+<linearGradient id="deep" gradientUnits="userSpaceOnUse" x1="141.875" y1="61.47" x2="61.18" y2="186.54"><stop offset="0" stop-color="#2C5F8A"/><stop offset="1" stop-color="#265479"/></linearGradient>
+<linearGradient id="sheet" gradientUnits="userSpaceOnUse" x1="38.125" y1="-6.55" x2="101.53" y2="126.02"><stop offset="0" stop-color="#316791"/><stop offset="1" stop-color="#39709A"/></linearGradient>
+<clipPath id="deepside"><path d="M141.875 70C126.5 89.7 102 119.5 38.125 129V168.75H141.875Z"/></clipPath>
+<clipPath id="sheetside"><path d="M38.125 11.25H141.875V70C126.5 89.7 102 119.5 38.125 129Z"/></clipPath>
+<filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="180" height="180" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.88"/></filter>
+</defs>
+<path fill="url(#ground)" d="M0 0H180V180H0Z"/>
+<g clip-path="url(#screen)">
+<path fill="url(#deep)" d="M38.125 11.25H141.875V168.75H38.125Z"/>
+<g clip-path="url(#deepside)"><path d="M157.25 50.3L141.875 70C126.5 89.7 102 119.5 38.125 129L18.125 131.97" fill="none" stroke="#0E2A42" stroke-opacity="0.28" stroke-width="9.22" filter="url(#blur)"/></g>
+<path fill="url(#sheet)" d="M38.125 11.25H141.875V70C126.5 89.7 102 119.5 38.125 129Z"/>
+<g clip-path="url(#sheetside)"><path d="M157.25 50.3L141.875 70C126.5 89.7 102 119.5 38.125 129L18.125 131.97" fill="none" stroke="#A9CBE2" stroke-opacity="0.28" stroke-width="6.92" filter="url(#blur)"/></g>
+<path d="M157.25 50.3L141.875 70C126.5 89.7 102 119.5 38.125 129L18.125 131.97" fill="none" stroke="#DCEBF5" stroke-opacity=".7" stroke-width="1.54"/>
+</g>
+<g transform="translate(43.75 11.25) scale(.513889)"><rect x="67" y="12" width="46" height="13" rx="6.5" fill="#0A1A29"/><path d="M70 98V77A20 20 0 0 1 110 77V98" fill="none" stroke="#FFF" stroke-width="10"/><rect x="55" y="94" width="70" height="56" rx="13" fill="#FFF"/></g>
+<g fill="#FFF"><rect x="45.625" y="141.25" width="17.5" height="17.5" rx="4.2"/><rect x="69.375" y="141.25" width="17.5" height="17.5" rx="4.2"/><rect x="93.125" y="141.25" width="17.5" height="17.5" rx="4.2"/><rect x="116.875" y="141.25" width="17.5" height="17.5" rx="4.2"/></g>
+<rect x="38.75" y="11.875" width="102.5" height="156.25" rx="20.175" fill="none" stroke="#DCEBF5" stroke-opacity=".55" stroke-width="1.25"/>
 </svg>

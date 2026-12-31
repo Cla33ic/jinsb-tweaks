@@ -23,6 +23,9 @@ screen. While you arrange icons nothing is moved; it happens when you are done.
 
 Atria sets the dock's icons too. Do not use both for the dock.
 
+Tested on an iPhone 16 with iOS 27.2.1. Other iPhones should work but are not tested. DockPlus is not made for the iPad or
+the iPhone Duo.
+
 ## LockIcon
 
 - **Lock**: "Apple's default" changes nothing and is the setting it starts with. "Lock screen" shows the lock on the lock

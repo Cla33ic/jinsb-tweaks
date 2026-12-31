@@ -17,12 +17,12 @@
   {
    "id": "com.cla33ic.lockicon",
    "name": "LockIcon",
-   "version": "1.0.1",
+   "version": "1.1",
    "author": "cla33ic",
-   "description": "Moves, resizes, recolors, or hides the Face ID lock on the lock screen.",
+   "description": "Moves, resizes, recolors, or hides the Face ID lock on the lock screen, or turns it into a duck, an octopus, or a golden padlock.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.lockicon-1.0.1.json",
-   "sha256": "44161be8df5d3b7bd1e146cdfc837762b9281fedec19058a492b3382a0c17ea8",
+   "file": "packages/com.cla33ic.lockicon-1.1.json",
+   "sha256": "0b51a954bf9177908ab16a4cb53f00bf1aebd7a578b730478202820a2975e9ed",
    "icon": "icons/com.cla33ic.lockicon.png"
   }
  ],

@@ -16,12 +16,12 @@
   {
    "id": "com.cla33ic.lockicon",
    "name": "LockIcon",
-   "version": "1.0",
+   "version": "1.0.1",
    "author": "cla33ic",
-   "description": "Moves, resizes, recolours or hides the Face ID lock on the lock screen.",
+   "description": "Moves, resizes, recolors, or hides the Face ID lock on the lock screen.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.lockicon-1.0.json",
-   "sha256": "cb15170382ba7d641b0ffbb8c1cddf101c9aae9effa857cb18cd38c062735f89",
+   "file": "packages/com.cla33ic.lockicon-1.0.1.json",
+   "sha256": "44161be8df5d3b7bd1e146cdfc837762b9281fedec19058a492b3382a0c17ea8",
    "icon": "icons/com.cla33ic.lockicon.png"
   }
  ]

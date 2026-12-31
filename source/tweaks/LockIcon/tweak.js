@@ -1,4 +1,4 @@
-// LockIcon - position, size and colour of the Face ID lock on the lock screen, or no lock at all.
+// LockIcon - position, size and color of the Face ID lock on the lock screen, or no lock at all.
 //
 // There are two locks. The lock screen has one in its cover sheet, and a phone with a Dynamic Island has another one in the
 // island. There the first one is hidden, but iOS keeps its state up to date all the same. So on such a phone this tweak
@@ -11,6 +11,7 @@
 // tweak is switched off, and SpringBoard uses it by itself when jinsb goes away. Afterwards it has nothing left to undo,
 // and that is how the check sees that SpringBoard has put Apple's look back.
 const APPLE = "Apple's default", LOCK_SCREEN = "Lock screen", HIDDEN = "Hidden";
+const CUSTOM = ["Custom", "Own colour"];                 // the second one is what 1.0 called it: it can still be stored
 const COLORS = { White: "FFFFFF", Black: "000000", Red: "FF3B30", Orange: "FF9500", Yellow: "FFCC00", Green: "34C759", Blue: "007AFF", Purple: "AF52DE", Pink: "FF2D55" };
 const STRETCH = 1.13;                                   // iOS draws the lock this much larger than the size it is given
 const FACE = 20 / 17;                                   // the Face ID glyph's size, for a lock of height 1
@@ -22,7 +23,7 @@ const owner = sheet && sheet.childViewControllers().find(child => String(child.c
 
 function makeTweak() {
   const box = owner.view();                             // the lock with Face ID's hints; hidden on a phone with an island
-  const lock = owner.proudLockContainerViewController().view(), drawing = lock.call("_lockView");
+  const lock = owner.proudLockContainerViewController().view(), drawing = lock.call("_lockView"), canvas = drawing.layer();
   const hasIsland = box.isHidden();
   const [stockWidth, stockHeight] = metrics.proudLockAssetSize();
   const middle = metrics.proudLockCenterFromTopOfScreen();
@@ -34,7 +35,7 @@ function makeTweak() {
     whenGone(undo, "undo", 0);
     return undo;
   };
-  const islandUndo = undoManager(), boxUndo = undoManager(), drawingUndo = undoManager(), lookUndo = undoManager();
+  const islandUndo = undoManager(), boxUndo = undoManager(), drawingUndo = undoManager(), tintUndo = undoManager(), lookUndo = undoManager();
   whenGone(lock, "setNeedsLayout", 0);
 
   // One message for each undo manager, so that it is complete at any moment.
@@ -61,13 +62,32 @@ function makeTweak() {
     if (box.isHidden()) takeBack(islandUndo);
   }
 
-  const parsed = {};                                    // the colour objects made so far
+  const made = {};                                      // the colors made so far
   function wantedColor() {
-    const name = pref("color"), text = name === "Own colour" ? String(pref("hex")).trim().replace(/^#/, "") : COLORS[name];
+    const name = pref("color"), text = CUSTOM.includes(name) ? String(pref("hex")).trim().replace(/^#/, "") : COLORS[name];
     if (!text || !/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(text)) return null;
     const hex = (text.length === 3 ? text.replace(/./g, "$&$&") : text).toUpperCase();
-    const part = at => parseInt(hex.substr(at, 2), 16) / 255;
-    return parsed[hex] = parsed[hex] || cls("UIColor").colorWithRed_green_blue_alpha_(part(0), part(2), part(4), 1);
+    if (!(hex in made)) made[hex] = makeColor(...[0, 2, 4].map(at => parseInt(hex.substr(at, 2), 16) / 255));
+    return made[hex];                                   // null too: what this iOS lacks is not asked for again
+  }
+
+  // Apple's method for the color reaches only some parts of the drawing: on an iPhone 16 the body stayed white. So a filter
+  // over the whole drawing gives everything in it the color, and keeps only how opaque it is.
+  function makeColor(red, green, blue) {
+    const filter = canTint() && cls("CAFilter").filterWithType_("colorMatrix");
+    if (!filter) return null;                           // Apple's color is better than half a lock in another one
+    const matrix = [0, 0, 0, 0, red, 0, 0, 0, 0, green, 0, 0, 0, 0, blue, 0, 0, 0, 1, 0];
+    filter.setValue_forKey_(cls("NSValue").valueWithCAColorMatrix_(matrix), "inputColorMatrix");
+    return { filter, color: cls("UIColor").colorWithRed_green_blue_alpha_(red, green, blue, 1) };
+  }
+  let own = null;                                       // the color the lock has from us, null for Apple's
+  function tint(wanted) {
+    if (!wanted) { takeBack(tintUndo); return; }
+    const fresh = !tintUndo.canUndo();
+    if (!fresh && wanted === own) return;
+    if (fresh) remember(tintUndo, canvas, { filters: null });       // iOS itself sets no filter here
+    canvas.setFilters_([wanted.filter]);
+    if (!tintUndo.canUndo()) canvas.setFilters_(null);  // used during a pause of jinsb: applyLook starts over
   }
 
   // Apple's own way to place the lock (StandBy uses it): the size, its top left corner and the size of the Face ID glyph.
@@ -82,17 +102,19 @@ function makeTweak() {
     return [size, [x - size[0] / 2, y - size[1] / 2], height * FACE];
   }
 
-  let stockColor = null, ownColor = null, placed = "";
+  let stockColor = null, placed = "";
   function applyLook() {
     const now = lock.contentColor();
-    if (!now) return;                                   // iOS has not given it a colour yet
+    if (!now) return;                                   // iOS has not given it a color yet
     const fresh = !lookUndo.canUndo();
-    // iOS gives the lock a new colour when the wallpaper changes: then that is the one to go back to.
-    const changed = !(ownColor && now.isEqual_(ownColor)) && !(stockColor && now.isEqual_(stockColor));
+    // iOS gives the lock a new color when the wallpaper changes: then that is the one to go back to.
+    const changed = !(own && now.isEqual_(own.color)) && !(stockColor && now.isEqual_(stockColor));
     if (changed) stockColor = now;
     if (fresh || changed) remember(lookUndo, lock, { overridesSizing: false, contentColor: stockColor });
-    ownColor = wantedColor();
-    const color = ownColor || stockColor;
+    const wanted = wantedColor();
+    tint(wanted);
+    own = wanted;
+    const color = own ? own.color : stockColor;
     if (!now.isEqual_(color)) lock.setContentColor_(color);
     const where = place(), key = JSON.stringify(where);
     if (fresh || key !== placed) {
@@ -121,13 +143,15 @@ function makeTweak() {
     else if (!hasIsland) hideDrawing();
     else if (!islandUndo.canUndo()) swapLocks();
     takeBack(boxUndo);
+    takeBack(tintUndo);
     if (takeBack(lookUndo)) lock.setNeedsLayout();
   };
 }
 
 // A name that a new iOS no longer has would end SpringBoard (a key) or stop the script half way (a method).
+const has = (object, ...names) => names.every(name => object.respondsToSelector_(name));
+const canTint = () => !!cls("CAFilter") && has(cls("CAFilter"), "filterWithType:") && has(cls("NSValue"), "valueWithCAColorMatrix:");
 function known() {
-  const has = (object, ...names) => names.every(name => object.respondsToSelector_(name));
   if (!metrics || !has(metrics, "proudLockAssetSize", "proudLockCenterFromTopOfScreen") || !has(owner, "proudLockContainerViewController") ||
       !has(manager, "acquireSystemApertureLockElementSuppressionAssertionWithReason:") || !has(sheet, "coverSheetView")) return false;
   const lock = owner.proudLockContainerViewController().view();

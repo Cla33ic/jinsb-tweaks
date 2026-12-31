@@ -3,6 +3,17 @@
  "description": "Tweaks by cla33ic.",
  "packages": [
   {
+   "id": "com.cla33ic.dockplus",
+   "name": "DockPlus",
+   "version": "1.0",
+   "author": "cla33ic",
+   "description": "Hides the dock's background and makes room for up to eight icons, which get smaller by themselves.",
+   "section": "Dock",
+   "only": "bar",
+   "file": "packages/com.cla33ic.dockplus-1.0.json",
+   "sha256": "52132637f0512e2c51a87b2753b1dcd4d7db42306213054b6362952e37e88e6a"
+  },
+  {
    "id": "com.cla33ic.lockicon",
    "name": "LockIcon",
    "version": "1.0",

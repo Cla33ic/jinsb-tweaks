@@ -4,7 +4,24 @@ Tweaks by cla33ic for [jinsb](https://github.com/34306/jinsb), as a source for i
 
 | tweak | what it does |
 |---|---|
+| DockPlus | hides the dock's background and makes room for up to eight icons (not for the iPhone Duo) |
 | LockIcon | moves, resizes, recolours or hides the Face ID lock on the lock screen (only for iPhones with Face ID) |
+
+## DockPlus
+
+- **Hide the dock background**: the icons stand on the wallpaper.
+- **Icons in the dock**: how many fit, 4 (the normal dock) to 8. From the fifth icon on they get smaller; eight are half as large.
+
+Icons that no longer fit move to the first home screen page with a free place. This happens with a lower number, with the
+tweak switched off, and after a restart until jinsb runs again. After a restart or when it is switched on again, the tweak
+puts them back into the dock; after a lower number they stay on the home screen. If the home screen is full, they stay in
+the dock.
+
+Folders always stand in the first four places. At a restart iOS would break up a folder in places 5 to 8 and leave its apps
+loose on the home screen, so the tweak lets such a folder change places with an app. A fifth folder moves to the home
+screen. While you arrange icons nothing is moved; it happens when you are done.
+
+Atria sets the dock's icons too. Do not use both for the dock.
 
 ## LockIcon
 

@@ -17,12 +17,12 @@
   {
    "id": "com.cla33ic.lockicon",
    "name": "LockIcon",
-   "version": "1.1",
+   "version": "1.2",
    "author": "cla33ic",
-   "description": "Moves, resizes, recolors, or hides the Face ID lock on the lock screen, or turns it into a duck, an octopus, or a golden padlock.",
+   "description": "Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen. Comes with eleven animated designs from the LatchKey tweak.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.lockicon-1.1.json",
-   "sha256": "0b51a954bf9177908ab16a4cb53f00bf1aebd7a578b730478202820a2975e9ed",
+   "file": "packages/com.cla33ic.lockicon-1.2.json",
+   "sha256": "515478d1cb6188990a08f2ac749126ed4c3f92888de8375ab9d2fe5ba1d532a8",
    "icon": "icons/com.cla33ic.lockicon.png"
   }
  ],

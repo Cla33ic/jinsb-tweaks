@@ -5,7 +5,7 @@ Two tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: o
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
 | <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background and fits up to eight icons |
-| <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or turns it into a duck, an octopus, or a golden padlock |
+| <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or replaces it with one of eleven animated designs |
 
 ## Install
 
@@ -46,21 +46,27 @@ Tested on an iPhone 16 with iOS 27.2.1. Other iPhones should work but haven't be
 
 ## LockIcon
 
-<img src="docs/lockicon.webp" width="590" alt="Three lock icons side by side, each locked in the top row and unlocked below: a sleeping duck that stands up, an octopus that uncrosses its arms and opens its eyes wide, and a golden padlock that swings open">
+<img src="docs/lockicon.webp" width="590" alt="Eleven lock icon designs in two groups, each shown locked, with its unlocked look or a moment of its animation below. Top group: a white duck that walks in place, a blue Face ID symbol, Siri as an empty space that becomes a glowing ball, a golden padlock that opens, a Lenny face, and an Apple logo with a shackle that opens. Bottom group: an octopus that stretches upward, a small white Face ID symbol, a fist that raises its middle finger, a larger white Face ID symbol, and the checkra1n logo's two chess pieces, which cross each other. The Lenny face and the Face ID symbols turn into check marks.">
 
-The duck, the octopus, and the golden padlock: locked at the top, unlocked below. Taken in the iOS Simulator and shown much larger than on an iPhone.
+The eleven designs, shown larger than on an iPhone. They were recorded in the iOS Simulator and arranged side by side. In each pair of rows, the top row shows them locked, and the bottom row shows them unlocking or unlocked. Siri shows nothing while locked.
 
 - **Lock icon**: "Lock screen" shows the lock where you want it, in the design, size, and color you choose. On iPhones with a Dynamic Island, the lock moves out of the island and onto the lock screen. "Apple's default" changes nothing. "Hidden" shows no lock at all.
-- **Design**: Apple's lock, a duck, an octopus, or a golden padlock. The last three have their own animations for when your iPhone unlocks, locks again, or doesn't recognize your face.
-- **Color**: the icon's original color, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole icon.
-- **Left or right** and **Up or down**: how far to move the lock from Apple's spot on the lock screen, in points. On iPhones with a Dynamic Island, that spot is just below the island. Negative values move the lock left or up.
-- **Size (%)**: 100 is Apple's size.
+- **Design**: Apple's lock or one of eleven designs from [LatchKey](https://github.com/MDausch/LatchKey). Each of the eleven plays an animation when your iPhone unlocks and shakes when your face isn't recognized.
+- **Color**: the design's original colors, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole design.
+- **Left or right** and **Up or down**: how far to move the lock, in points. 0 is its usual spot or, on iPhones with a Dynamic Island, just below the island. Negative values move the lock left or up.
+- **Size (%)**: 100 is the normal size.
 
 Design, color, position, and size only work when **Lock icon** is set to "Lock screen." Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, Apple's lock comes back.
 
-If an iOS update changes how Apple draws the lock, LockIcon may show Apple's lock instead of the design you chose.
+Good to know:
 
-LockIcon needs an iPhone with Face ID. Tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested.
+- The designs are small pictures, so they look soft when you make them larger.
+- With "Original," six of the designs turn light or dark, like Apple's lock. The others keep their own colors.
+- The Siri design stays invisible until you unlock.
+- At the largest size, the big designs can reach the date.
+- If an iOS update changes how Apple draws the lock, LockIcon may show Apple's lock instead of the design you chose.
+
+LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock were tested on an iPhone 16 with iOS 27.2.1. The eleven designs, new in version 1.2, have only been tested in the iOS Simulator so far. Other iPhones with Face ID should work but haven't been tested.
 
 ## Build
 
@@ -69,3 +75,9 @@ The tweaks are in `source/`. jinsb reads `public/`, which is built from `source/
 ```
 ../jinsb/tools/make_source.py source -o public
 ```
+
+## Credits and license
+
+The eleven LockIcon designs come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch ([MDausch](https://github.com/MDausch)). The checkra1n design is by ktm0407. LatchKey's readme says it is under the MIT License.
+
+The [MIT License](LICENSE) in this repo covers only cla33ic's code, not the LatchKey designs. The license notice for the designs is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

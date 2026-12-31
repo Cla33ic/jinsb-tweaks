@@ -53,7 +53,7 @@ Tested on an iPhone 16 with iOS 27.2.1. Other iPhones should work but are not te
 
 Position, size, and color only work when **Lock icon** is set to "Lock screen." Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, the lock goes back to normal.
 
-LockIcon needs an iPhone with Face ID. Version 1.0 was tested on an iPhone 16 with iOS 27.2.1. Version 1.0.1, the one you get now, fixes the color, which only reached the top of the lock in 1.0. So far, that fix has only been tested in the iOS Simulator.
+LockIcon needs an iPhone with Face ID. Version 1.0 was tested on an iPhone 16 with iOS 27.2.1, and so was the color fix in 1.0.1. Other iPhones should work but are not tested.
 
 ## Build
 

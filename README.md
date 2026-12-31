@@ -60,7 +60,7 @@ Design, color, position, and size only work when **Lock icon** is set to "Lock s
 
 If an iOS update changes how Apple draws the lock, LockIcon may show Apple's lock instead of the design you chose.
 
-LockIcon needs an iPhone with Face ID. Version 1.0 and the color fix in 1.0.1 were tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested. Version 1.1, which adds the duck, the octopus, and the golden padlock, has only been tested in the iOS Simulator so far.
+LockIcon needs an iPhone with Face ID. Tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested.
 
 ## Build
 

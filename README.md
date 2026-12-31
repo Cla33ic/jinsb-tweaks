@@ -46,6 +46,10 @@ Tested on an iPhone 16 with iOS 27.2.1. Other iPhones should work but haven't be
 
 ## LockIcon
 
+<img src="docs/lockicon.webp" width="590" alt="Three lock icons side by side, each locked in the top row and unlocked below: a sleeping duck that stands up, an octopus that uncrosses its arms and opens its eyes wide, and a golden padlock that swings open">
+
+The duck, the octopus, and the golden padlock: locked at the top, unlocked below. Taken in the iOS Simulator and shown much larger than on an iPhone.
+
 - **Lock icon**: "Lock screen" shows the lock where you want it, in the design, size, and color you choose. On iPhones with a Dynamic Island, the lock moves out of the island and onto the lock screen. "Apple's default" changes nothing. "Hidden" shows no lock at all.
 - **Design**: Apple's lock, a duck, an octopus, or a golden padlock. The last three have their own animations for when your iPhone unlocks, locks again, or doesn't recognize your face.
 - **Color**: the icon's original color, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole icon.

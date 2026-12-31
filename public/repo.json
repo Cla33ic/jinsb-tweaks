@@ -17,12 +17,12 @@
   {
    "id": "com.cla33ic.lockicon",
    "name": "LockIcon",
-   "version": "1.2",
+   "version": "1.2.1",
    "author": "cla33ic",
    "description": "Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen. Comes with eleven animated designs from the LatchKey tweak.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.lockicon-1.2.json",
-   "sha256": "515478d1cb6188990a08f2ac749126ed4c3f92888de8375ab9d2fe5ba1d532a8",
+   "file": "packages/com.cla33ic.lockicon-1.2.1.json",
+   "sha256": "e7c2248790229463d15e1d93bba2712efd3faa4a8284a9580c175a332fae04c6",
    "icon": "icons/com.cla33ic.lockicon.png"
   }
  ],

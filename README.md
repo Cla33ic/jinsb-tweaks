@@ -52,7 +52,7 @@ The eleven designs, shown larger than on an iPhone. They were recorded in the iO
 
 - **Lock icon**: "Lock screen" shows the lock where you want it, in the design, size, and color you choose. On iPhones with a Dynamic Island, the lock moves out of the island and onto the lock screen. "Apple's default" changes nothing. "Hidden" shows no lock at all.
 - **Design**: Apple's lock or one of eleven designs from [LatchKey](https://github.com/MDausch/LatchKey). Each of the eleven plays an animation when your iPhone unlocks and shakes when your face isn't recognized.
-- **Color**: the design's original colors, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole design.
+- **Color**: the design's original colors, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole design, but the duck, the golden padlock, the middle finger, and Siri keep their shading and black lines. If the color is very dark, those lines turn light.
 - **Left or right** and **Up or down**: how far to move the lock, in points. 0 is its usual spot or, on iPhones with a Dynamic Island, just below the island. Negative values move the lock left or up.
 - **Size (%)**: 100 is the normal size.
 
@@ -66,7 +66,7 @@ Good to know:
 - At the largest size, the big designs can reach the date.
 - If an iOS update changes how Apple draws the lock, LockIcon may show Apple's lock instead of the design you chose.
 
-LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock were tested on an iPhone 16 with iOS 27.2.1. The eleven designs, new in version 1.2, have only been tested in the iOS Simulator so far. Other iPhones with Face ID should work but haven't been tested.
+LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock were tested on an iPhone 16 with iOS 27.2.1. The eleven designs in version 1.2.1 have only been tested in the iOS Simulator so far. Other iPhones with Face ID should work but haven't been tested.
 
 ## Build
 
@@ -78,6 +78,6 @@ The tweaks are in `source/`. jinsb reads `public/`, which is built from `source/
 
 ## Credits and license
 
-The eleven LockIcon designs come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch ([MDausch](https://github.com/MDausch)). The checkra1n design is by ktm0407. LatchKey's readme says it is under the MIT License.
+The eleven LockIcon designs and their animations come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch ([MDausch](https://github.com/MDausch)). The checkra1n design is by ktm0407. LatchKey's readme says it is under the MIT License.
 
 The [MIT License](LICENSE) in this repo covers only cla33ic's code, not the LatchKey designs. The license notice for the designs is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

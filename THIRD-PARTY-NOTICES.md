@@ -2,7 +2,7 @@
 
 ## LatchKey
 
-The pictures of the eleven LockIcon designs, in `source/tweaks/LockIcon/tweak.js` and in the package built from it in `public/packages/`, come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch (MDausch). The checkra1n design is by ktm0407. Only the size, format, and arrangement of the pictures were changed.
+The pictures and animations of the eleven LockIcon designs, in `source/tweaks/LockIcon/tweak.js` and in the package built from it in `public/packages/`, come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch (MDausch). The checkra1n design is by ktm0407. The pictures were resized, cropped, and converted to another format, and layered pictures were merged into one.
 
 LatchKey's readme names the MIT License but doesn't include its text. The years below are those of LatchKey's commits.
 

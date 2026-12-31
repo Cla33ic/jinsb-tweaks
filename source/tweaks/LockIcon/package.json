@@ -1,0 +1,17 @@
+{
+  "id": "com.cla33ic.lockicon",
+  "name": "LockIcon",
+  "version": "1.0",
+  "author": "cla33ic",
+  "section": "Lock Screen",
+  "description": "Moves, resizes, recolours or hides the Face ID lock on the lock screen.",
+  "prefs": [
+    { "key": "where", "title": "Lock", "kind": "choice", "default": "Apple's default", "options": ["Apple's default", "Lock screen", "Hidden"] },
+    { "key": "side", "title": "Left or right", "kind": "slider", "default": 0, "min": -180, "max": 180, "step": 1 },
+    { "key": "down", "title": "Up or down", "kind": "slider", "default": 0, "min": -50, "max": 700, "step": 5 },
+    { "key": "size", "title": "Size in percent", "kind": "slider", "default": 100, "min": 50, "max": 170, "step": 5 },
+    { "key": "color", "title": "Colour", "kind": "choice", "default": "Apple's", "options": ["Apple's", "White", "Black", "Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Pink", "Own colour"] },
+    { "key": "hex", "title": "Own colour", "kind": "text", "default": "#FF9500" },
+    { "kind": "note", "title": "Position, size and colour only work when Lock is set to Lock screen. They count from Apple's place under the Dynamic Island: negative values move the lock left or up. Write an own colour like #FF9500; anything else shows Apple's colour." }
+  ]
+}

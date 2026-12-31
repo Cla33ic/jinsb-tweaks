@@ -1,0 +1,17 @@
+{
+ "name": "cla33ic",
+ "description": "Tweaks by cla33ic.",
+ "packages": [
+  {
+   "id": "com.cla33ic.lockicon",
+   "name": "LockIcon",
+   "version": "1.0",
+   "author": "cla33ic",
+   "description": "Moves, resizes, recolours or hides the Face ID lock on the lock screen.",
+   "section": "Lock Screen",
+   "file": "packages/com.cla33ic.lockicon-1.0.json",
+   "sha256": "cb15170382ba7d641b0ffbb8c1cddf101c9aae9effa857cb18cd38c062735f89",
+   "icon": "icons/com.cla33ic.lockicon.png"
+  }
+ ]
+}

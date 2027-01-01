@@ -68,7 +68,7 @@ Good to know:
 - At the largest size, the big designs can reach the date.
 - If an iOS update changes how Apple draws the lock, LockIcon may show Apple's lock instead of the design you chose.
 
-LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock, as well as all eleven designs on the lock screen, were tested on an iPhone 16 with iOS 27.2.1. The "Dynamic Island" option has only been tested in the iOS Simulator with iOS 27.3. Other iPhones with Face ID should work but haven't been tested.
+LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock, as well as all eleven designs and the "Dynamic Island" option, were tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested.
 
 ## Build
 

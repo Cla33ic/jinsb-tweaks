@@ -42,7 +42,8 @@ function plain(text) {
 
 const versionsIn = title => { const words = ` ${plain(title)} `; return VERSIONS.filter(version => words.includes(` ${version} `)).join(); };
 
-const cleanArtist = artist => String(artist || "").replace(/\s+-\s+topic$/i, "").replace(/\s*vevo$/i, "").trim();
+/** The artist alone. Spotify adds a note after a bullet: "The Band • Video Available", perhaps in the phone's language. */
+const cleanArtist = artist => String(artist || "").replace(/(\S)\s+•\s.*$/s, "$1").replace(/\s+-\s+topic$/i, "").replace(/\s*vevo$/i, "").trim() || String(artist || "").trim();
 
 /** "The Band - Song (Official Video) [HD]" -> "Song". What names another version, like (Live), stays. */
 function cleanTitle(title, artist) {
@@ -65,23 +66,28 @@ function isSameSong(song, record) {
   return plain(cleanArtist(song.artist)) === plain(cleanArtist(record.artistName)) || artistsOf(song.artist).some(name => theirs.includes(name));
 }
 
-/** What to ask for, in order: the song as the player names it, then once more with the title cleaned and without the album. */
+/**
+ * What to ask for, in order: title and album as the player names them, which finds the record with the same length; then the title
+ * cleaned and no album. The artist is cleaned in both, and as the player names it only in a last question: some names hold a bullet, and some
+ * records are kept under "The Band - Topic".
+ */
 function questionsFor(song) {
   if (!plain(song.title) || !plain(song.artist) || !(song.length >= 1 && song.length <= 3600)) return [];
   const ask = (title, artist, album) => "https://lrclib.net/api/get?" + Object.entries({ track_name: title, artist_name: artist, album_name: album, duration: Math.round(song.length) })
     .filter(([, value]) => value).map(([key, value]) => [key, String(value)]).map(([key, value]) => `${key}=${encodeURIComponent(value.toWellFormed ? value.toWellFormed() : value)}`).join("&");
-  return [...new Set([ask(song.title, song.artist, song.album), ask(cleanTitle(song.title, song.artist), cleanArtist(song.artist), "")])];
+  const title = cleanTitle(song.title, song.artist), artist = cleanArtist(song.artist);
+  return [...new Set([ask(song.title, artist, song.album), ask(title, artist, ""), ask(song.title, song.artist, "")])];
 }
 
 // ---- asking: one question at a time, each song once ----
 
 /**
- * Finds the lyrics of one song after the other. load(url, done) calls done({ status, retryAfter, body }), status 0 without an
- * answer, and gives back a function that stops it; later(seconds, run) likewise. found(song, lines) gets [] when there are none.
+ * Finds the lyrics of one song after the other. load(url, done, number) calls done({ status, retryAfter, body }), status 0 without an
+ * answer, and gives back a function that stops it; number counts the song's questions. later(seconds, run) likewise. found(song, lines) gets [] when there are none.
  */
 function makeFinder({ load, later, now, random, found }) {
   const known = new Map(), tries = new Map(); let current = null, stop = null, quietUntil = 0;
-  const keyOf = song => [song.title, song.artist, song.album, Math.round(song.length)].join("\n");
+  const keyOf = song => [song.title, cleanArtist(song.artist), song.album, Math.round(song.length)].join("\n");
   const halt = () => { if (stop) stop(); stop = null; };
   function finish(song, lines) {
     tries.delete(keyOf(song)); known.set(keyOf(song), lines); if (known.size > 30) known.delete(known.keys().next().value);
@@ -98,20 +104,20 @@ function makeFinder({ load, later, now, random, found }) {
     if (tries.size > 100) tries.delete(tries.keys().next().value);
     rest(5); ask(song, questions, rest);
   }
-  function ask(song, questions, rest) {
+  function ask(song, questions, rest, number = 1) {
     stop = load(questions[0], ({ status, retryAfter, body }) => {
       if (song !== current) return;
       stop = null;
       if (status === 200 && isSameSong(song, body)) return finish(song, body.instrumental ? [] : parseLyrics(body.syncedLyrics));
       if (status === 200 || status === 404) {
         if (questions.length < 2) return finish(song, []);
-        stop = later(0.5, () => ask(song, questions.slice(1), rest)); return;       // LRCLIB asks for a short rest between two questions
+        stop = later(0.5, () => ask(song, questions.slice(1), rest, number + 1)); return;       // LRCLIB asks for a short rest between two questions
       }
       if (status >= 400 && status < 500 && status !== 429) return finish(song, []);
       const seconds = retryAfter > 0 ? retryAfter * (1 + 0.3 * random()) : 30;
       if (status === 429 || status === 503) quietUntil = now() + seconds;
       rest(seconds); begin(song, questionsFor(song));
-    });
+    }, number);
   }
   return {
     want(song) {
@@ -134,7 +140,7 @@ function later(seconds, run) { let on = true; after(seconds, () => { if (on) run
  */
 function load(url, done) {
   const settings = cls("NSURLSessionConfiguration").ephemeralSessionConfiguration(), cache = cls("NSURLCache").alloc().initWithMemoryCapacity_diskCapacity_directoryURL_(4 << 20, 0, null);
-  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9.1 (jinsb tweak)" });
+  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9.2 (jinsb tweak)" });
   settings.setTimeoutIntervalForResource_(15); settings.setURLCache_(cache);
   const session = cls("NSURLSession").sessionWithConfiguration_(settings), request = cls("NSURLRequest").requestWithURL_(cls("NSURL").URLWithString_(url));
   const task = session.dataTaskWithRequest_(request);
@@ -387,8 +393,8 @@ function makeShow() {
 
 // ---- the tweak ----
 
-const show = makeShow(), sameSong = (a, b) => !!a && !!b && a.title === b.title && a.artist === b.artist && Math.abs(a.length - b.length) < 1;
-let source = null, loading = false, looked = 0, song = null, asked = false, told = null, lines = [], laid = false, alone = false, filling = false, ready = 0, moving = 0, ticks = null, complaint = "", stand = "", songs = 0; const everyday = new Set();
+const show = makeShow(), sameSong = (a, b) => !!a && !!b && a.title === b.title && cleanArtist(a.artist) === cleanArtist(b.artist) && Math.abs(a.length - b.length) < 1;
+let source = null, loading = false, looked = 0, song = null, asked = false, told = null, lines = [], laid = false, alone = false, filling = false, ready = 0, moving = 0, ticks = null, complaint = "", stand = "", songs = 0, placed = false; const everyday = new Set();
 
 /**
  * Writes to jinsb's log where the tweak stands, each time that changes. What comes with every unlock is written only once: the log
@@ -400,11 +406,11 @@ function tell(now, usual) { if (now === stand || everyday.has(now)) return; if (
 const yesNo = has => Object.entries(has).map(([key, value]) => `${key}: ${value ? "yes" : "no"}`).join(", ");
 
 /** load(), with what was asked and answered in the log. */
-function loadAndTell(url, done) {
-  const since = Date.now(); log("asked lrclib.net");
+function loadAndTell(url, done, number) {
+  const since = Date.now(); log(`asked lrclib.net, question ${number}`);
   return load(url, answer => {
     const { status, body } = answer, what = body ? "; " + yesNo({ "the same song": isSameSong(song, body), "lyrics with times": body.syncedLyrics }) : status === 200 ? "; the answer could not be read" : "";
-    log(`lrclib.net: ${status ? "status " + status : "no answer"} after ${((Date.now() - since) / 1000).toFixed(1)} s${what}`); done(answer);
+    log(`lrclib.net, question ${number}: ${status ? "status " + status : "no answer"} after ${((Date.now() - since) / 1000).toFixed(1)} s${what}`); done(answer);
   });
 }
 
@@ -455,7 +461,7 @@ function tick() {
   if (!asked) { asked = true; finder.want(song); return; }
   if (!lines.length) return tell("waiting: no lyrics yet, or none for this song");
   if (Date.now() < ready || Date.now() < moving) return;
-  const size = option("size", 26, 20, 34), space = inWindow(player.cell)[1] - topEnd() - 24 - LOOK.need * size / 26;
+  const size = option("size", 26, 20, 34), clockEnd = topEnd(), space = inWindow(player.cell)[1] - clockEnd - 24 - LOOK.need * size / 26;
   alone = space < (alone ? 12 : 0);                                          // too little room for two lines; 12: it does not change to and fro
   const room = space + (alone ? (LOOK.sung - LOOK.alone) * size / 26 : 0); if (room < 0) { tell("waiting: too little room below the clock"); return show.hide(0.15); }
   if (!laid) { show.setLines(lines); laid = true; }
@@ -466,12 +472,26 @@ function tick() {
   if (fresh || !told || jumped || told.rate !== song.rate) { show.setClock(sung, song.rate); told = { elapsed: place, since: up, rate: song.rate, length: song.length }; }
   if (!filling) { filling = true; after(0.02, fill); }
   show.show(0.3); tell(`lyrics shown${alone ? ", one line only" : ""}, music ${song.rate ? "playing" : "paused"}`);
+  if (!placed) { placed = true; after(1, () => optional("the log of the place", () => tellPlace(player.cell, clockEnd, room))); }      // once the lines have faded in
 }
 
 /** Which of its details iOS has of a new song. */
 function tellSong(now) {
   if (!now) return tell("waiting: iOS names no song");
-  tell(`song ${++songs} found, ${now.rate ? "playing" : "paused"}; ${yesNo({ artist: now.artist, album: now.album, length: now.length > 0, time: now.since > 0 })}`);
+  tell(`song ${++songs} found, ${now.rate ? "playing" : "paused"}, ${Math.round(now.length)} s long; ${yesNo({ artist: now.artist, album: now.album, time: now.since > 0, "artist shortened": cleanArtist(now.artist) !== now.artist.trim() })}`);
+}
+
+/**
+ * Where the lines stand, and which views around them would cut off what lies outside. Read as plain numbers, as in load().
+ * 0 is the player's cell itself, 1 the view around it, and so on.
+ */
+function tellPlace(cell, clockEnd, room) {
+  const cuts = [], [, top, width] = inWindow(cell), at = key => cell.valueForKeyPath_(key);
+  for (let i = 0, path = ""; i < 20; i++, path += "superview.") {
+    const clips = at(path + "clipsToBounds"); if (clips === null || clips === undefined) break;
+    if (Number(clips) || Number(at(path + "layer.mask.opacity"))) cuts.push(`${i} (${Math.round(Number(at(path + "layer.bounds.size.height")))} high)`);
+  }
+  log(`the player begins at ${Math.round(top)}, is ${Math.round(width)} wide; clock and widgets end at ${Math.round(clockEnd)}; ${Math.round(room)} to spare; views that cut: ${cuts.join(", ") || "none"}`);
 }
 
 /** Small steps with a rest between them: together they would hold SpringBoard's main thread for longer than a frame. */

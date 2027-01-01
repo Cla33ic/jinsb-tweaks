@@ -163,7 +163,7 @@ function later(seconds, run) { let on = true; after(seconds, () => { if (on) run
  */
 function load(url, done) {
   const settings = cls("NSURLSessionConfiguration").ephemeralSessionConfiguration(), cache = cls("NSURLCache").alloc().initWithMemoryCapacity_diskCapacity_directoryURL_(4 << 20, 0, null);
-  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9.3 (jinsb tweak)" });
+  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9.4 (jinsb tweak)" });
   settings.setTimeoutIntervalForResource_(15); settings.setURLCache_(cache);
   const session = cls("NSURLSession").sessionWithConfiguration_(settings), request = cls("NSURLRequest").requestWithURL_(cls("NSURL").URLWithString_(url));
   const task = session.dataTaskWithRequest_(request);
@@ -283,10 +283,10 @@ const ASKED = {
   MRContentItemMetadata: ["title", "trackArtistName", "albumName", "duration", "elapsedTime", "elapsedTimeTimestamp", "playbackRate"],
 };
 
-/** Everything of ASKED that this iOS lacks, at once: otherwise each new attempt would show only the next missing name. */
-function missing() {
+/** Everything of a list like ASKED that this iOS lacks, at once: otherwise each new attempt would show only the next missing name. */
+function missing(asked) {
   const has = (kind, method) => method[0] === "+" ? kind.respondsToSelector_(method.slice(1)) : kind.instancesRespondToSelector_(method);
-  return Object.entries(ASKED).flatMap(([name, methods]) => { const kind = cls(name); return kind ? methods.filter(method => !has(kind, method)).map(method => `${name} ${method}`) : [name]; });
+  return Object.entries(asked).flatMap(([name, methods]) => { const kind = cls(name); return kind ? methods.filter(method => !has(kind, method)).map(method => `${name} ${method}`) : [name]; });
 }
 
 /** iOS's controller of the lock screen; null for a moment after a respring. */
@@ -414,10 +414,75 @@ function makeShow() {
   };
 }
 
+// ---- the display ----
+
+/** "Keep the screen on": for how many seconds after the last touch or wake. "Apple's default" is not among them. */
+const KEEP = { "30 seconds": 30, "60 seconds": 60, "While lyrics play": 600 };
+
+/** What only that setting asks of iOS. All of it is needed: without one of them the time could not be counted, or would not end where it must. */
+const KEEP_ASKED = {
+  CSAction: ["+actionWithType:"], CSCoverSheetViewController: ["handleAction:fromSender:", "backlightLuminance"], SBLockScreenManager: ["isUILocked"], SpringBoard: ["idleTimerGlobalCoordinator", "idleTimerGlobalStateMonitor"],
+  SBIdleTimerGlobalCoordinator: ["idleTimer", "idleTimerDidResetForUserAttention:"], SBBacklightIdleTimer: ["descriptor"], SBIdleTimerDescriptor: ["totalInterval"],
+  SBIdleTimerGlobalStateMonitor: ["isBatterySaverModeActive", "isThermalBlocked", "isFaceDownOnTable"], SBPocketStateMonitor: ["+sharedInstance", "pocketState"],
+};
+
+/**
+ * Keeps the display on by asking iOS, once a second, to start the lock screen's time again, as its own wallpapers do. Nothing is switched off and nothing has to
+ * be taken back: whenever the requests end, for whatever reason, iOS's time runs out. With "Apple's default" nothing at all is asked of iOS.
+ */
+function makeKeeper() {
+  let usable = null, touched = null, keeps = false, turn = false, echoes = 0, fresh = false, logged = 0;       // touched: null until the next look sets it
+  const say = what => { if (logged++ < 60) log(what); };
+  const stop = why => { if (keeps) { keeps = false; say(`no longer keeps the screen on: ${why}`); } };
+
+  /** Only for a real touch or button iOS calls this method; for a request like ours it calls another one. */
+  function prepare() {
+    const names = missing(KEEP_ASKED); if (names.length) { log(`cannot keep the screen on, this iOS lacks: ${names.join(", ")}`); return false; }
+    return hook("SBIdleTimerGlobalCoordinator", "idleTimerDidResetForUserAttention:", (self, orig, timer) => { touched = null; return orig(timer); });
+  }
+
+  function keep(choice) {
+    const sheet = coverSheet(), board = cls("UIApplication").sharedApplication(), states = board.idleTimerGlobalStateMonitor(), times = board.idleTimerGlobalCoordinator(), pockets = cls("SBPocketStateMonitor").sharedInstance();
+    if (!sheet || !states || !times || !pockets) return stop("iOS is not ready");
+    if (sheet.backlightLuminance() !== 2) return stop("the display is off or dimmed");       // a request would light it up again
+    if (!cls("SBLockScreenManager").sharedInstance().isUILocked()) return stop("the iPhone is unlocked");
+    if (states.isBatterySaverModeActive()) return stop("Low Power Mode is on");
+    if (states.isThermalBlocked()) return stop("the iPhone is too hot");
+    const pocket = Number(pockets.pocketState());                            // 1: in a pocket, 2: face down, 3: face down on a table
+    if (pocket === 1) return stop("the iPhone is in a pocket");
+    if (pocket === 2 || pocket === 3 || states.isFaceDownOnTable()) return stop("the iPhone is face down");
+    const timer = times.idleTimer(), setting = timer && timer.respondsToSelector_("descriptor") ? timer.descriptor() : null, own = setting ? Number(setting.totalInterval()) : Infinity;
+    if (!(own > 0 && own < 3600)) return stop("iOS keeps it on by itself");
+    // After the last request iOS's own time still runs: it is part of the seconds chosen.
+    const since = upTime() - touched; if (since + own > KEEP[choice]) return stop(`${Math.round(since)} s since the last touch or wake, iOS's own ${Math.round(own)} s follow`);
+    // A touch after every single request, ten times in a row: then iOS takes the requests for touches, and the time would never end.
+    echoes = fresh ? echoes + 1 : 0; fresh = false; if (echoes > 10) return stop("every request is followed by a touch");
+    if (!keeps) { keeps = true; say(`keeps the screen on, "${choice}"; iOS's own time is ${Math.round(own)} s, pocket state ${pocket}`); }
+    turn = false; sheet.handleAction_fromSender_(cls("CSAction").actionWithType_(3), sheet);       // 3: start the lock screen's time again
+  }
+
+  return {
+    /** The display is off or dimmed: the time will count from about when it lights up. */
+    slept() { touched = null; echoes = 0; },
+    /** With every look of the tweak: why the display need not stay on, or "". */
+    look(why) {
+      const choice = pref("awake"); if (!KEEP[choice]) return stop("the setting was changed");
+      if (usable === false) return;
+      try {
+        if (usable === null) usable = prepare(); if (!usable) return;
+        if (touched === null) { touched = upTime() - 1; fresh = true; }      // 1: since the look before, so rather too early than too late
+        if (why) return stop(why);
+        if (echoes > 10 || keeps && (turn = !turn)) return;                  // a request with every second look
+        keep(choice);
+      } catch (error) { usable = keeps = false; log(`cannot keep the screen on: ${error}`); }
+    },
+  };
+}
+
 // ---- the tweak ----
 
-const show = makeShow(), sameSong = (a, b) => !!a && !!b && a.title === b.title && cleanArtist(a.artist) === cleanArtist(b.artist) && Math.abs(a.length - b.length) < 1;
-let source = null, loading = false, looked = 0, song = null, asked = false, told = null, lines = [], laid = false, alone = false, filling = false, ready = 0, moving = 0, ticks = null, complaint = "", stand = "", songs = 0, placed = false, place = { top: 0, clockEnd: 0, at: 0 }; const everyday = new Set();
+const show = makeShow(), keeper = makeKeeper(), sameSong = (a, b) => !!a && !!b && a.title === b.title && cleanArtist(a.artist) === cleanArtist(b.artist) && Math.abs(a.length - b.length) < 1;
+let source = null, loading = false, looked = 0, song = null, asked = false, told = null, lines = [], laid = false, alone = false, filling = false, ready = 0, moving = 0, ticks = null, complaint = "", stand = "", songs = 0, placed = false, place = { top: 0, clockEnd: 0, at: 0 }, answered = false, soon = false, shownAt = 0; const everyday = new Set();
 
 /**
  * Writes to jinsb's log where the tweak stands, each time that changes. What comes with every unlock is written only once: the log
@@ -435,11 +500,18 @@ function kindOf(url) {
   return url.includes("&album_name=") ? "the song with its album" : "the song without its album";
 }
 
+/** Of the records that fail only by their length, how far the closest one is, for the log; one with synced lyrics if there is any. */
+function closest(song, records) {
+  const near = records.filter(record => lacks(song, record) === "length" && Number.isFinite(Number(record.duration)))
+    .sort((a, b) => !!b.hasSyncedLyrics - !!a.hasSyncedLyrics || secondsApart(song, a) - secondsApart(song, b))[0];
+  return near ? `, the closest ${secondsApart(song, near).toFixed(1)} s ${Number(near.duration) > song.length ? "longer" : "shorter"}${near.hasSyncedLyrics ? "" : ", without times"}` : "";
+}
+
 /** What an answer is worth, in words for the log. */
 function worthOf(body) {
   if (!Array.isArray(body)) { const other = differsIn(song, body); return other ? `another ${other}` : `the same song, ${yesNo({ "lyrics with times": body.syncedLyrics })}`; }
   const counts = {}; for (const record of body) { const lack = lacks(song, record); if (lack) counts[lack] = (counts[lack] || 0) + 1; }
-  const why = Object.entries(counts).map(([lack, count]) => `, ${count} ${lack === "times" ? "without times" : "with another " + lack}`).join("");
+  const why = Object.entries(counts).map(([lack, count]) => `, ${count} ${lack === "times" ? "without times" : "with another " + lack}${lack === "length" ? closest(song, body) : ""}`).join("");
   return `${body.length} records${why}; ${bestOf(song, body) ? "one" : "none"} taken`;
 }
 
@@ -454,12 +526,12 @@ function loadAndTell(url, done) {
 
 const finder = makeFinder({ load: loadAndTell, later, now: () => Date.now() / 1000, random: Math.random, found(for_, all) {
   if (!sameSong(for_, song)) return;
-  lines = all; laid = false; log(`lyrics: ${lines.length ? lines.length + " lines" : questionsFor(for_).length ? "none for this song" : "not asked for, the artist or a usable length is missing"}`);
+  answered = true; lines = all; laid = false; log(`lyrics: ${lines.length ? lines.length + " lines" : questionsFor(for_).length ? "none for this song" : "not asked for, the artist or a usable length is missing"}`);
   if (lines.length) ready = Date.now() + (show.prepare(lines) ? 700 : 300);      // until then the last song's lines fade out
 } });
 
 /** Runs a part of the tweak. If it fails, the lyrics go away: a line must never stay behind. */
-function guarded(part) { try { part(); } catch (error) { if (complaint !== String(error)) { log(complaint = String(error)); stand = ""; } try { show.remove(); } catch (e) { /* nothing is left to take away */ } } }
+function guarded(part) { try { part(); } catch (error) { soon = false; if (complaint !== String(error)) { log(complaint = String(error)); stand = ""; } try { show.remove(); } catch (e) { /* nothing is left to take away */ } } }
 
 const inWindow = view => view.convertRect_toView_(view.bounds(), null);
 
@@ -481,11 +553,19 @@ const option = (key, usual, low, high) => { const set = pref(key), v = Number(se
 
 const delay = () => option("later", 0, -5, 5);
 
+/** Why the display need not stay on, or "": while the lyrics of playing music are shown, and for 10 seconds without them where the next ones may follow. */
+function whyRest() {
+  if (!song || !song.rate) return "no music is playing";
+  if (show.isVisible()) { shownAt = upTime(); return ""; }
+  return soon && upTime() - shownAt < 10 ? "" : "no lyrics are shown";
+}
+
 function tick() {
+  soon = false;
   if (!pref("lrclib")) { tell("waiting: \"Get lyrics from lrclib.net\" is off"); return stopAll(); }
   const late = Date.now() - looked > 3000; looked = Date.now();
   const sheet = coverSheet(); if (!sheet) return show.remove();
-  if (optional("the check for the dimmed display", () => sheet.backlightLuminance(), 2) !== 2) { tell("waiting: the display is off or dimmed", true); told = null; return show.remove(); }      // 0: off, 1: dimmed, as always-on
+  if (optional("the check for the dimmed display", () => sheet.backlightLuminance(), 2) !== 2) { tell("waiting: the display is off or dimmed", true); told = null; keeper.slept(); return show.remove(); }      // 0: off, 1: dimmed, as always-on
   if (!source) {
     const wishes = cls("MRNowPlayingControllerConfiguration").alloc().initWithDestination_(cls("MRDestination").localDestination()); wishes.setRequestPlaybackQueue_(true);
     source = cls("MRNowPlayingController").alloc().initWithConfiguration_(wishes); whenGone(source, "endLoadingUpdates", 0);
@@ -493,18 +573,19 @@ function tick() {
   if (!loading || late) { if (loading) source.endLoadingUpdates(); source.beginLoadingUpdates(); loading = true; return; }      // after a long pause SpringBoard may have ended it by itself
   const player = findPlayer(); if (typeof player === "string") { tell("waiting: " + player, player === AWAY); return show.leave(0.15); }
   const now = readSong(source), moment = clock();
-  if (!sameSong(now, song)) { show.leave(0.2); lines = []; told = null; song = now; asked = false; finder.want(null); tellSong(now); return; }
+  if (!sameSong(now, song)) { show.leave(0.2); lines = []; told = null; song = now; asked = false; soon = true; finder.want(null); tellSong(now); return; }
   song = now;
   // Starting a question takes the main thread some 40 ms: it comes a look later, when the last song's lines have faded and the song was not skipped again.
-  if (!asked) { asked = true; finder.want(song); return; }
-  if (!lines.length) return tell("waiting: no lyrics yet, or none for this song");
+  if (!asked) { asked = soon = true; answered = false; finder.want(song); return; }
+  if (!lines.length) { soon = !answered; return tell("waiting: no lyrics yet, or none for this song"); }
   // iOS moves the player up for notifications. The lyrics give way at once, but come back only when two looks, not too close and not too far apart, have found everything in the same place.
   const top = inWindow(player.cell)[1], clockEnd = topEnd(), age = looked - place.at, rests = age >= 120 && age < 1500 && Math.abs(place.top - top) < 1 && Math.abs(place.clockEnd - clockEnd) < 1;
   if (age >= 120 || age < 0) place = { top, clockEnd, at: looked };           // below 0: the phone's clock was set back
+  soon = true;
   if (Date.now() < ready || Date.now() < moving) return;
   const size = option("size", 26, 20, 34), space = top - clockEnd - 24 - LOOK.need * size / 26;
   if (space < (alone ? 12 : 0)) alone = true; else if (rests) alone = false;      // too little room for two lines; 12: it does not change to and fro
-  const room = space + (alone ? (LOOK.sung - LOOK.alone) * size / 26 : 0); if (room < 0) { tellRoom("waiting: too little room below the clock", top, clockEnd); return show.hide(0.15); }
+  const room = space + (alone ? (LOOK.sung - LOOK.alone) * size / 26 : 0); if (room < 0) { soon = false; tellRoom("waiting: too little room below the clock", top, clockEnd); return show.hide(0.15); }
   if (!show.isVisible() && !rests) return;
   if (!laid) { show.setLines(lines); laid = true; }
   // A pause is noticed up to half a second late: that is no jump.
@@ -546,12 +627,12 @@ function fill() { filling = false; guarded(() => { if (told && show.fill(placeIn
 
 function stopAll() { finder.forget(); song = told = null; lines = []; if (loading) { loading = false; source.endLoadingUpdates(); } show.remove(); }
 
-function begin() { if (!ticks) ticks = every(0.5, () => guarded(tick)); guarded(tick); }
+function begin() { if (!ticks) ticks = every(0.5, () => { guarded(tick); keeper.look(whyRest()); }); guarded(tick); }
 
 // The large cover has no lyrics: they go as it opens, not at the next look, and come back once it has closed.
 hook("CSCoverSheetViewController", "_addBackgroundContentViewControllerForAction:", (self, orig, action) => { covered = true; guarded(() => { if (show.isVisible()) show.leave(0.15); moving = Date.now() + 600; }); return orig(action); });
 hook("CSCoverSheetViewController", "_removeBackgroundContentViewController", (self, orig) => { covered = false; moving = Date.now() + 80; for (const wait of [0.1, 0.3]) after(wait, () => guarded(tick)); return orig(); });
-optional("the check for missing names", () => { const names = missing(); log(names.length ? `this iOS lacks: ${names.join(", ")}` : "names of iOS checked, none is missing"); });
+optional("the check for missing names", () => { const names = missing(ASKED); log(names.length ? `this iOS lacks: ${names.join(", ")}` : "names of iOS checked, none is missing"); });
 onPrefs(() => guarded(() => { told = null; tick(); }));
-onSwitch(on => { filling = false; if (on) begin(); else { if (ticks) ticks(); ticks = null; guarded(stopAll); } });
+onSwitch(on => { filling = false; if (on) begin(); else { if (ticks) ticks(); ticks = null; guarded(stopAll); keeper.look("the tweak is off"); } });
 begin();

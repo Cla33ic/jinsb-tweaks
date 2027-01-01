@@ -1,16 +1,19 @@
 {
   "id": "com.cla33ic.locklyrics",
   "name": "LockLyrics (beta)",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "author": "cla33ic",
   "section": "Lock Screen",
-  "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Version 0.9.2 worked on an iPhone 16 with iOS 27.2.1 and Spotify. 0.9.3 was released before being tried on an iPhone.",
+  "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Version 0.9.2 worked on an iPhone 16 with iOS 27.2.1 and Spotify. Later versions were released without being tested on an iPhone first.",
   "prefs": [
     { "key": "lrclib", "title": "Get lyrics from lrclib.net", "kind": "switch", "default": false },
     { "kind": "note", "title": "Nothing is sent until you turn this on. Then, for each new song, its title, artist, album, and length go to lrclib.net, a free lyrics database. Like any website, it also sees your IP address. The lyrics are never saved." },
     { "key": "size", "title": "Text size", "kind": "slider", "default": 26, "min": 20, "max": 34, "step": 1 },
     { "key": "height", "title": "Move up", "kind": "slider", "default": 0, "min": 0, "max": 200, "step": 5 },
     { "key": "later", "title": "Show later (seconds)", "kind": "slider", "default": 0, "min": -5, "max": 5, "step": 0.1 },
-    { "kind": "note", "title": "If the lyrics are ahead of the song, show them later; negative values show them sooner. Lyrics don't appear while the large album cover is open, on the dimmed always-on display, when there isn't enough room below the clock, or when lrclib.net has no synced lyrics for the song." }
+    { "kind": "note", "title": "If the lyrics are ahead of the song, show them later; negative values show them sooner. Lyrics don't appear while the large album cover is open, on the dimmed always-on display, when there isn't enough room below the clock, or when lrclib.net has no synced lyrics for the song." },
+    { "key": "awake", "title": "Keep the screen on", "kind": "choice", "default": "Apple's default", "options": ["Apple's default", "30 seconds", "60 seconds", "While lyrics play"] },
+    { "kind": "note", "title": "A longer time also keeps your iPhone unlocked longer: once Face ID recognizes you, anyone who picks it up can get in until the screen turns off. The side button locks it right away." },
+    { "kind": "note", "title": "Counts from your last touch or when the screen wakes, while lyrics are showing and music is playing. \"While lyrics play\" keeps it on for up to 10 minutes after that; a touch starts the 10 minutes again. Uses more battery. No effect in Low Power Mode or while your iPhone is face down, in a pocket, or too hot." }
   ]
 }

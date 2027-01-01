@@ -57,29 +57,82 @@ function cleanTitle(title, artist) {
 
 const artistsOf = artist => cleanArtist(artist).split(/\s*(?:,|;|&|\/|\+|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\band\b|\bx\b|\bwith\b)\s*/i).map(plain).filter(Boolean);
 
-const isSameTitle = (song, record) => versionsIn(song.title) === versionsIn(record.trackName) && plain(cleanTitle(song.title, song.artist)) === plain(cleanTitle(record.trackName, record.artistName));
+/** A title as it is compared: "Salt & Snow", "Salt and Snow" and "Salt / Snow" are one. "And Snow" is not "Snow". */
+const titleKey = (title, artist) => plain(cleanTitle(title, artist)).replace(/(\S) (?:and|und) (?=\S)/g, "$1 ");
+
+/** The title itself, without leaving out an "and". */
+const isVeryTitle = (song, record) => plain(cleanTitle(song.title, song.artist)) === plain(cleanTitle(record.trackName, record.artistName));
+
+/** Some records carry the number of the track: "13 - Salt & Snow", "01. Salt". */
+const withoutNumber = title => String(title || "").replace(/^\s*(?:\d{1,2}\s*[-–]|0\d\.)\s+(?=\S)/, "");
+
+function isSameTitle(song, record) {
+  const key = titleKey(song.title, song.artist);
+  return versionsIn(song.title) === versionsIn(record.trackName) && [...new Set([record.trackName, withoutNumber(record.trackName)])].some(title => titleKey(title, record.artistName) === key);
+}
 
 function isSameArtist(song, record) {
   const theirs = artistsOf(record.artistName);
   return plain(cleanArtist(song.artist)) === plain(cleanArtist(record.artistName)) || artistsOf(song.artist).some(name => theirs.includes(name));
 }
 
-const secondsApart = (song, record) => Math.abs(Number(record.duration) - song.length);
+/** 3 -> "3.0 s longer" */
+const apartInWords = off => `${Math.abs(off).toFixed(1)} s ${off > 0 ? "longer" : "shorter"}`;
+
+/** The song's real length. With crossfade the next song begins before this one has ended, and Spotify reports the length without that end. */
+const fullLength = song => song.length + (song.crossfade || 0);
+
+const secondsApart = (song, record) => Math.abs(Number(record.duration) - fullLength(song));
+
+/** LRCLIB's records more than 2 s apart are often timed differently. With crossfade the reported length counts too: not every player or song is cut. */
+const isAsLong = (song, record) => secondsApart(song, record) <= 2 || Math.abs(Number(record.duration) - song.length) <= 2;
 
 /** What makes a record of LRCLIB another song than the one that plays; "" if it is the same. Rather no lyrics than the wrong ones. */
 function differsIn(song, record) {
   if (!isSameTitle(song, record)) return "title";
   if (!isSameArtist(song, record)) return "artist";
-  return secondsApart(song, record) <= 2 ? "" : "length";                    // LRCLIB's records more than 2 s apart are mostly timed differently
+  return isAsLong(song, record) ? "" : "length";
 }
 
 /** What a record of a search lacks; "" if its lyrics can be shown. A search tells only whether there are lyrics. */
 const lacks = (song, record) => (record ? differsIn(song, record) : "title") || (record.hasSyncedLyrics && Number.isInteger(record.id) ? "" : "times");
 
-/** The best record a search has found: of those that fit, the one closest in length. */
-const bestOf = (song, records) => records.filter(record => !lacks(song, record)).sort((a, b) => secondsApart(song, a) - secondsApart(song, b))[0];
+/** The best record a search has found: of those that fit, one of the real length before one of the reported length, the very title before "and" for "&", then the closest in length. */
+function bestOf(song, records) {
+  const isCut = record => secondsApart(song, record) > 2, isOther = record => !isVeryTitle(song, record);
+  return records.filter(record => !lacks(song, record)).sort((a, b) => isCut(a) - isCut(b) || isOther(a) - isOther(b) || secondsApart(song, a) - secondsApart(song, b))[0];
+}
 
-const LRCLIB = "https://lrclib.net/api/", SEARCH = LRCLIB + "v2/search?", PASSING = [408, 429, 502, 503, 504];      // PASSING: errors of a busy server, asked again later
+/**
+ * For a song without a usable record of its length: the closest one with times, at most 5 s off, and up to two others to compare it with,
+ * those of other lengths first. null if there is none, or if the song is known to be an instrumental.
+ */
+function nearestOf(song, records) {
+  if (records.some(record => record && record.instrumental && !differsIn(song, record))) return null;
+  const timed = records.filter(record => lacks(song, record) === "length" && record.hasSyncedLyrics && Number.isInteger(record.id) && record.duration > 0)
+    .sort((a, b) => secondsApart(song, a) - secondsApart(song, b));
+  const first = timed[0]; if (!first || secondsApart(song, first) > 5) return null;
+  const isLikeFirst = record => Math.abs(record.duration - first.duration) <= 1, ids = [first, ...timed.filter(record => !isLikeFirst(record)), ...timed.filter(isLikeFirst)].map(record => record.id);
+  return { off: first.duration - fullLength(song), ids: [...new Set(ids)].slice(0, 3) };
+}
+
+/**
+ * Whether two records of a song have the same times: then its length hardly matters. If they differ, there are several versions of
+ * the song. Too few lines in common count as different. Measured with 418 songs: what passes is in time as often as a record of the right length.
+ */
+function haveSameTimes(one, other) {
+  const sung = lines => lines.filter(line => line.text), ours = sung(one), theirs = sung(other), places = new Map(), apart = [];
+  for (const line of theirs) { const key = plain(line.text); if (places.has(key)) places.get(key).push(line); else places.set(key, [line]); }
+  for (const { at, text } of ours) {
+    const there = places.get(plain(text)); if (!there) continue;
+    const i = lineAt(there, at), before = i < 0 ? Infinity : at - there[i].at, after = i + 1 < there.length ? there[i + 1].at - at : Infinity;
+    apart.push(before <= after ? -before : after);
+  }
+  if (apart.length < 8 || apart.length < Math.min(ours.length, theirs.length) / 2) return false;
+  return Math.abs(apart.sort((a, b) => a - b)[apart.length >> 1]) <= 0.5 && apart.filter(seconds => Math.abs(seconds) > 1).length <= apart.length / 10;
+}
+
+const LRCLIB = "https://lrclib.net/api/", SEARCH = LRCLIB + "v2/search?", PASSING = [408, 429, 502, 503, 504, 520, 521, 522, 523, 524];      // PASSING: errors of a busy server, asked again later
 
 const withValues = (address, values) => address + Object.entries(values).filter(([, value]) => value).map(([key, value]) => [key, String(value)])
   .map(([key, value]) => `${key}=${encodeURIComponent(value.toWellFormed ? value.toWellFormed() : value)}`).join("&");
@@ -87,14 +140,16 @@ const withValues = (address, values) => address + Object.entries(values).filter(
 /**
  * What to ask for, in order: title and album as the player names them, which finds the record with the same length; the title cleaned
  * and no album; then a search, which also finds the song under "The Band - Topic" or with one artist of several. The artist is always cleaned.
+ * With crossfade these ask for the real length, and two more for the reported one: the search may not hold every record.
  */
 function questionsFor(song) {
   if (!plain(song.title) || !plain(song.artist) || !(song.length >= 1 && song.length <= 3600)) return [];
-  const title = cleanTitle(song.title, song.artist), artist = cleanArtist(song.artist), duration = Math.round(song.length);
+  const title = cleanTitle(song.title, song.artist), artist = cleanArtist(song.artist), duration = Math.min(3600, Math.round(fullLength(song))), cut = Math.round(song.length);
   return [...new Set([
     withValues(LRCLIB + "get?", { track_name: song.title, artist_name: artist, album_name: song.album, duration }),
     withValues(LRCLIB + "get?", { track_name: title, artist_name: artist, duration }),
     withValues(SEARCH, { track_name: title, artist_name: artistsOf(artist)[0] || artist }),
+    ...(song.crossfade ? [song.title, title].map(name => withValues(LRCLIB + "get?", { track_name: name, artist_name: artist, duration: cut })) : []),
   ])];
 }
 
@@ -103,51 +158,69 @@ function questionsFor(song) {
 /**
  * Finds the lyrics of one song after the other. load(url, done) calls done({ status, retryAfter, body }), status 0 without an
  * answer, and gives back a function that stops it; later(seconds, run) likewise. found(song, lines) gets [] when there are none.
+ * note(words) hears of a record of another length. At most six questions a song, three and three records; with crossfade eight.
  */
-function makeFinder({ load, later, now, random, found }) {
+function makeFinder({ load, later, now, random, found, note = () => {} }) {
   const known = new Map(), tries = new Map(); let current = null, stop = null, quietUntil = 0;
-  const keyOf = song => [song.title, cleanArtist(song.artist), song.album, Math.round(song.length)].join("\n");
+  const keyOf = song => [song.title, cleanArtist(song.artist), song.album, Math.round(song.length), song.crossfade || 0].join("\n");
   const halt = () => { if (stop) stop(); stop = null; };
   function finish(song, lines) {
     tries.delete(keyOf(song)); known.set(keyOf(song), lines); if (known.size > 30) known.delete(known.keys().next().value);
     found(song, lines);
   }
   /** Three tries a song at most, also when the music is paused or skipped in between; then the song rests for ten minutes. A new try goes on with the question that failed. */
-  function begin(song, questions) {
+  function begin(song, questions, near) {
     const key = keyOf(song); let past = tries.get(key) || { count: 0, until: 0 };
     if (past.count >= 3 && now() < past.until) return;
     if (past.count >= 3) past = { count: 0, until: 0 };
     const wait = Math.max(past.until, quietUntil) - now();
-    if (wait > 0) { stop = later(wait, () => begin(song, questions)); return; }
+    if (wait > 0) { stop = later(wait, () => begin(song, questions, near)); return; }
     const count = past.count + 1, rest = seconds => tries.set(key, { count, until: now() + (count < 3 ? seconds : Math.max(600, seconds)) });
     if (tries.size > 100) tries.delete(tries.keys().next().value);
-    rest(5); ask(song, questions, rest);
+    rest(5); ask(song, questions, rest, near);
   }
-  function ask(song, questions, rest) {
+  /** near, once a search has found only records of another length: { off, urls, lines }, the seconds the closest one differs, where they are, and its lines. They are asked for last. */
+  function ask(song, questions, rest, near) {
+    const goOn = (left, nearest) => { stop = later(0.5, () => ask(song, left, rest, nearest)); };      // LRCLIB asks for a short rest between two questions
     stop = load(questions[0], ({ status, retryAfter, body }) => {
       if (song !== current) return;
       stop = null;
       // The search is a beta of LRCLIB. If it is gone or changed, it has found nothing.
       const nothing = status === 404 || (questions[0].startsWith(SEARCH) && status >= 400 && !PASSING.includes(status));
-      if (status === 200 || nothing) {
-        const same = status === 200 && body && !differsIn(song, body), lines = same ? parseLyrics(body.syncedLyrics) : [];
-        if (lines.length || (same && body.instrumental)) return finish(song, body.instrumental ? [] : lines);
-        const best = Array.isArray(body) && bestOf(song, body), left = best ? [`${LRCLIB}get/${best.id}`] : questions.slice(1);
-        if (!left.length) return finish(song, []);
-        stop = later(0.5, () => ask(song, left, rest)); return;              // LRCLIB asks for a short rest between two questions
+      if (near && near.urls.includes(questions[0]) && (status === 200 || nothing)) {
+        const fits = body && !["title", "artist"].includes(differsIn(song, body)) && (near.lines || secondsApart(song, body) <= 5), lines = fits ? parseLyrics(body.syncedLyrics) : [];
+        if (!lines.length) { note("not taken: a record could not be used"); return finish(song, []); }
+        if (near.lines && !haveSameTimes(near.lines, lines)) { note("not taken: another record of the song does not confirm its times"); return finish(song, []); }
+        near.lines = near.lines || lines; if (questions.length > 1) return goOn(questions.slice(1), near);
+        note(`taken, although it is ${apartInWords(near.off)}`); return finish(song, near.lines);
       }
-      if (status >= 400 && status < 500 && !PASSING.includes(status)) return finish(song, []);
+      if (status === 200 || nothing) {
+        // An exact question may bring "Salt & Snow" for "Salt / Snow": then the search looks for a better one first.
+        const same = status === 200 && body && !differsIn(song, body) && (isVeryTitle(song, body) || /\/get\/\d+$/.test(questions[0])), lines = same ? parseLyrics(body.syncedLyrics) : [];
+        if (lines.length || (same && body.instrumental)) return finish(song, body.instrumental ? [] : lines);
+        if (Array.isArray(body)) {
+          const best = bestOf(song, body); if (best) return goOn([`${LRCLIB}get/${best.id}`, ...questions.slice(1)]);
+          const { off, ids } = nearestOf(song, body) || {};
+          if (ids) { note(`the closest record with times is ${apartInWords(off)}; others to compare it with: ${ids.length - 1}`); near = { off, urls: ids.map(id => `${LRCLIB}get/${id}`) }; return goOn([...questions.slice(1), ...near.urls], near); }
+        }
+        return questions.length > 1 ? goOn(questions.slice(1), near) : finish(song, []);
+      }
+      if (status >= 400 && status < 500 && !PASSING.includes(status)) {
+        if (near && !near.urls.includes(questions[0])) return goOn(questions.slice(1), near);
+        if (near) note("not taken: a record could not be used");
+        return finish(song, []);
+      }
       const seconds = retryAfter > 0 ? retryAfter * (1 + 0.3 * random()) : 30;
       if (status === 429 || status === 503) quietUntil = now() + seconds;
-      rest(seconds); begin(song, questions);
+      rest(seconds); begin(song, questions, near);
     });
   }
   return {
     want(song) {
-      if (current && song && keyOf(current) === keyOf(song)) return;
-      halt(); current = song; if (!song) return;
+      const isSame = current && song && keyOf(current) === keyOf(song); if (isSame && (stop || known.has(keyOf(song)))) return;
+      if (!isSame) { halt(); current = song; } if (!song) return;
       const lines = known.get(keyOf(song)); if (lines) return found(song, lines);
-      const questions = questionsFor(song); if (questions.length) begin(song, questions); else found(song, []);
+      const questions = questionsFor(song); if (questions.length) begin(current, questions); else found(song, []);
     },
     forget() { halt(); current = null; known.clear(); },
   };
@@ -163,7 +236,7 @@ function later(seconds, run) { let on = true; after(seconds, () => { if (on) run
  */
 function load(url, done) {
   const settings = cls("NSURLSessionConfiguration").ephemeralSessionConfiguration(), cache = cls("NSURLCache").alloc().initWithMemoryCapacity_diskCapacity_directoryURL_(4 << 20, 0, null);
-  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9.4 (jinsb tweak)" });
+  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/1.0 (jinsb tweak)" });
   settings.setTimeoutIntervalForResource_(15); settings.setURLCache_(cache);
   const session = cls("NSURLSession").sessionWithConfiguration_(settings), request = cls("NSURLRequest").requestWithURL_(cls("NSURL").URLWithString_(url));
   const task = session.dataTaskWithRequest_(request);
@@ -496,20 +569,20 @@ const yesNo = has => Object.entries(has).map(([key, value]) => `${key}: ${value 
 /** What a question to LRCLIB is, in words for the log. */
 function kindOf(url) {
   if (url.startsWith(SEARCH)) return "the search";
-  if (/\/get\/\d+$/.test(url)) return "the record found";
-  return url.includes("&album_name=") ? "the song with its album" : "the song without its album";
+  if (/\/get\/\d+$/.test(url)) return "a record by its number";
+  return (url.includes("&album_name=") ? "the song with its album" : "the song without its album") + (song && song.crossfade ? `, ${/duration=(\d+)/.exec(url)[1]} s long` : "");
 }
 
 /** Of the records that fail only by their length, how far the closest one is, for the log; one with synced lyrics if there is any. */
 function closest(song, records) {
   const near = records.filter(record => lacks(song, record) === "length" && Number.isFinite(Number(record.duration)))
     .sort((a, b) => !!b.hasSyncedLyrics - !!a.hasSyncedLyrics || secondsApart(song, a) - secondsApart(song, b))[0];
-  return near ? `, the closest ${secondsApart(song, near).toFixed(1)} s ${Number(near.duration) > song.length ? "longer" : "shorter"}${near.hasSyncedLyrics ? "" : ", without times"}` : "";
+  return near ? `, the closest ${apartInWords(near.duration - fullLength(song))}${near.hasSyncedLyrics ? "" : ", without times"}` : "";
 }
 
 /** What an answer is worth, in words for the log. */
 function worthOf(body) {
-  if (!Array.isArray(body)) { const other = differsIn(song, body); return other ? `another ${other}` : `the same song, ${yesNo({ "lyrics with times": body.syncedLyrics })}`; }
+  if (!Array.isArray(body)) { const other = differsIn(song, body); return other && other !== "length" ? `another ${other}` : `the same song${other && " in another length"}, ${yesNo({ "lyrics with times": body.syncedLyrics })}`; }
   const counts = {}; for (const record of body) { const lack = lacks(song, record); if (lack) counts[lack] = (counts[lack] || 0) + 1; }
   const why = Object.entries(counts).map(([lack, count]) => `, ${count} ${lack === "times" ? "without times" : "with another " + lack}${lack === "length" ? closest(song, body) : ""}`).join("");
   return `${body.length} records${why}; ${bestOf(song, body) ? "one" : "none"} taken`;
@@ -524,10 +597,10 @@ function loadAndTell(url, done) {
   });
 }
 
-const finder = makeFinder({ load: loadAndTell, later, now: () => Date.now() / 1000, random: Math.random, found(for_, all) {
-  if (!sameSong(for_, song)) return;
+const finder = makeFinder({ load: loadAndTell, later, now: () => Date.now() / 1000, random: Math.random, note: log, found(for_, all) {
+  if (!sameSong(for_, song) || for_.crossfade !== song.crossfade) return;
   answered = true; lines = all; laid = false; log(`lyrics: ${lines.length ? lines.length + " lines" : questionsFor(for_).length ? "none for this song" : "not asked for, the artist or a usable length is missing"}`);
-  if (lines.length) ready = Date.now() + (show.prepare(lines) ? 700 : 300);      // until then the last song's lines fade out
+  if (lines.length) ready = upTime() + (show.prepare(lines) ? 0.7 : 0.3);      // until then the last song's lines fade out
 } });
 
 /** Runs a part of the tweak. If it fails, the lyrics go away: a line must never stay behind. */
@@ -572,25 +645,26 @@ function tick() {
   }
   if (!loading || late) { if (loading) source.endLoadingUpdates(); source.beginLoadingUpdates(); loading = true; return; }      // after a long pause SpringBoard may have ended it by itself
   const player = findPlayer(); if (typeof player === "string") { tell("waiting: " + player, player === AWAY); return show.leave(0.15); }
-  const now = readSong(source), moment = clock();
-  if (!sameSong(now, song)) { show.leave(0.2); lines = []; told = null; song = now; asked = false; soon = true; finder.want(null); tellSong(now); return; }
+  const now = readSong(source), moment = clock(); if (now) now.crossfade = option("crossfade", 0, 0, 12);
+  const isSame = sameSong(now, song), isReset = isSame && now.crossfade !== song.crossfade;
+  if (!isSame || isReset) { show.leave(0.2); lines = []; told = null; song = now; asked = false; soon = true; finder.want(null); if (isReset) log(`crossfade is now ${now.crossfade} s: the song is looked up again`); else tellSong(now); return; }
   song = now;
   // Starting a question takes the main thread some 40 ms: it comes a look later, when the last song's lines have faded and the song was not skipped again.
   if (!asked) { asked = soon = true; answered = false; finder.want(song); return; }
-  if (!lines.length) { soon = !answered; return tell("waiting: no lyrics yet, or none for this song"); }
+  if (!lines.length) { soon = !answered; if (!answered) finder.want(song); return tell("waiting: no lyrics yet, or none for this song"); }
   // iOS moves the player up for notifications. The lyrics give way at once, but come back only when two looks, not too close and not too far apart, have found everything in the same place.
   const top = inWindow(player.cell)[1], clockEnd = topEnd(), age = looked - place.at, rests = age >= 120 && age < 1500 && Math.abs(place.top - top) < 1 && Math.abs(place.clockEnd - clockEnd) < 1;
   if (age >= 120 || age < 0) place = { top, clockEnd, at: looked };           // below 0: the phone's clock was set back
   soon = true;
-  if (Date.now() < ready || Date.now() < moving) return;
+  const up = upTime(); if (up < ready || up < moving) return;
   const size = option("size", 26, 20, 34), space = top - clockEnd - 24 - LOOK.need * size / 26;
   if (space < (alone ? 12 : 0)) alone = true; else if (rests) alone = false;      // too little room for two lines; 12: it does not change to and fro
   const room = space + (alone ? (LOOK.sung - LOOK.alone) * size / 26 : 0); if (room < 0) { soon = false; tellRoom("waiting: too little room below the clock", top, clockEnd); return show.hide(0.15); }
   if (!show.isVisible() && !rests) return;
   if (!laid) { show.setLines(lines); laid = true; }
   // A pause is noticed up to half a second late: that is no jump.
-  const at = placeIn(song, moment), up = upTime(), jumped = told && Math.abs(placeIn(told, up) - at) > (told.rate === song.rate ? 0.25 : 1), sung = at - delay();
-  if (jumped && show.isVisible()) { show.hide(0.12); told = null; moving = Date.now() + 130; after(0.15, () => guarded(tick)); return; }
+  const at = placeIn(song, moment), jumped = told && Math.abs(placeIn(told, up) - at) > (told.rate === song.rate ? 0.25 : 1), sung = at - delay();
+  if (jumped && show.isVisible()) { show.hide(0.12); told = null; moving = up + 0.13; after(0.15, () => guarded(tick)); return; }
   const fresh = show.attach(player, size, Math.min(room, option("height", 0, 0, 200)), alone);
   if (fresh || !told || jumped || told.rate !== song.rate) { show.setClock(sung, song.rate); told = { elapsed: at, since: up, rate: song.rate, length: song.length }; }
   if (!filling) { filling = true; after(0.02, fill); }
@@ -605,7 +679,7 @@ function tellRoom(now, top, clockEnd) { if (tell(now) && roomsTold++ < 40) log(`
 /** Which of its details iOS has of a new song. */
 function tellSong(now) {
   if (!now) return tell("waiting: iOS names no song");
-  tell(`song ${++songs} found, ${now.rate ? "playing" : "paused"}, ${Math.round(now.length)} s long; ${yesNo({ artist: now.artist, album: now.album, time: now.since > 0, "artist shortened": cleanArtist(now.artist) !== now.artist.trim() })}`);
+  tell(`song ${++songs} found, ${now.rate ? "playing" : "paused"}, ${Math.round(now.length)} s long; ${yesNo({ artist: now.artist, album: now.album, time: now.since > 0, "artist shortened": cleanArtist(now.artist) !== now.artist.trim() })}${now.crossfade ? `; crossfade ${now.crossfade} s` : ""}`);
 }
 
 /**
@@ -630,8 +704,8 @@ function stopAll() { finder.forget(); song = told = null; lines = []; if (loadin
 function begin() { if (!ticks) ticks = every(0.5, () => { guarded(tick); keeper.look(whyRest()); }); guarded(tick); }
 
 // The large cover has no lyrics: they go as it opens, not at the next look, and come back once it has closed.
-hook("CSCoverSheetViewController", "_addBackgroundContentViewControllerForAction:", (self, orig, action) => { covered = true; guarded(() => { if (show.isVisible()) show.leave(0.15); moving = Date.now() + 600; }); return orig(action); });
-hook("CSCoverSheetViewController", "_removeBackgroundContentViewController", (self, orig) => { covered = false; moving = Date.now() + 80; for (const wait of [0.1, 0.3]) after(wait, () => guarded(tick)); return orig(); });
+hook("CSCoverSheetViewController", "_addBackgroundContentViewControllerForAction:", (self, orig, action) => { covered = true; guarded(() => { if (show.isVisible()) show.leave(0.15); moving = upTime() + 0.6; }); return orig(action); });
+hook("CSCoverSheetViewController", "_removeBackgroundContentViewController", (self, orig) => { covered = false; moving = upTime() + 0.08; for (const wait of [0.1, 0.3]) after(wait, () => guarded(tick)); return orig(); });
 optional("the check for missing names", () => { const names = missing(ASKED); log(names.length ? `this iOS lacks: ${names.join(", ")}` : "names of iOS checked, none is missing"); });
 onPrefs(() => guarded(() => { told = null; tick(); }));
 onSwitch(on => { filling = false; if (on) begin(); else { if (ticks) ticks(); ticks = null; guarded(stopAll); keeper.look("the tweak is off"); } });

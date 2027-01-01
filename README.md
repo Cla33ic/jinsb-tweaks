@@ -6,7 +6,7 @@ Four tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: 
 |---|---|---|
 | <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background and fits up to eight icons |
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
-| <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics (beta)](#locklyrics-beta) | Shows the current song's lyrics on the lock screen, line by line |
+| <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics](#locklyrics) | Shows the current song's lyrics on the lock screen, line by line |
 | <img src="docs/camerabutton-icon.png" width="48" alt=""> | [CameraButton](#camerabutton) | Lets you choose what happens when you press Camera Control once or twice |
 
 ## Install
@@ -72,27 +72,31 @@ Good to know:
 
 LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock, as well as all eleven designs and the "Dynamic Island" option, were tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested.
 
-## LockLyrics (beta)
+## LockLyrics
 
 Shows the current song's lyrics on the lock screen, above the music player: the line being sung and, in smaller text, the next one. They stay in sync when you pause, skip, or jump to another part of the song.
 
-**This is a beta.** So far, LockLyrics has only been tested on an iPhone 16 with iOS 27.2.1, playing music in Spotify. Other iPhones and other music apps, like YouTube Music and Apple Music, haven't been tested. It was built for jinsb 2.6.0 and hasn't been tested with older versions.
+The lyrics and **Keep the screen on** were tested on an iPhone 16 with iOS 27.2.1, playing music in Spotify. **Crossfade** and the search for songs with a slightly different length have only been tested on a Mac, not on an iPhone. Other iPhones and other music apps, like YouTube Music and Apple Music, may work but haven't been tested. LockLyrics was built for jinsb 2.6.0 and hasn't been tested with older versions.
 
-**You have to turn the lyrics on.** In jinsb, open **Tweaks**, tap **LockLyrics (beta)**, and turn on **Get lyrics from lrclib.net**. Until you do, nothing is sent and no lyrics appear. Once it's on, LockLyrics sends the title, artist, album, and length of each new song to [lrclib.net](https://lrclib.net), a free lyrics database. Like any website, lrclib.net also sees your IP address. The lyrics are only kept in memory and never saved.
+**You have to turn the lyrics on.** In jinsb, open **Tweaks**, tap **LockLyrics**, and turn on **Get lyrics from lrclib.net**. Until you do, nothing is sent and no lyrics appear. Once it's on, LockLyrics sends the title, artist, album, and length of each new song, podcast, or video to [lrclib.net](https://lrclib.net), a free lyrics database. Like any website, lrclib.net also sees your IP address. The lyrics are only kept in memory and never saved.
 
 - **Text size**: from 20 to 34. The normal size is 26.
 - **Move up**: how far to move the lyrics up from the player, in points.
-- **Show later (seconds)**: how long to delay the lyrics if they're ahead of the song. Negative values show them sooner.
-- **Keep the screen on**: how long the lock screen stays on after you last touch or wake it, while lyrics are showing and music is playing. Choose 30 seconds, 60 seconds, or **While lyrics play**, which keeps it on for up to 10 minutes after your last touch. **Apple's default** changes nothing. A longer time also keeps your iPhone unlocked longer; see below.
+- **Show later (seconds)**: how long to delay the lyrics if they're ahead of the song. Negative values show them sooner. If lrclib.net only has a version of the song that's up to 5 seconds longer or shorter, LockLyrics uses those lyrics, unless lrclib.net has several such versions with different timing. The timing can still be off; this setting helps if it's off by the same amount all the way through.
+- **Crossfade (seconds)**: if crossfade is on in your music app, set the same number here, from 0 to 12. Leave it at 0 if crossfade is off. With crossfade on, Spotify reports songs as shorter than they are: with crossfade set to 10 seconds, it reported a song as 10 seconds too short. Without this setting, LockLyrics may then miss the right lyrics. Whether other apps do the same hasn't been tested, and neither has Spotify's Automix. If more lyrics are out of sync after you change it, set it back to 0.
+- **Keep the screen on**: how long the lock screen stays on after you last touch or wake it, while lyrics are showing and music is playing. Choose 30 seconds, 60 seconds, or **While lyrics play**, which keeps it on for up to 10 minutes after that. **Apple's default** changes nothing.
 
-**A longer time also keeps your iPhone unlocked longer.** Once Face ID recognizes you, your iPhone stays unlocked until the screen turns off, and anyone who picks it up before then can get into it. The side button turns the screen off and locks your iPhone right away. A longer time also uses more battery. The setting has no effect in Low Power Mode, or while your iPhone is face down, in a pocket, or too hot. The setting was tried on an iPhone 16 with iOS 27.2.1 and keeps the screen on there, but not every choice and situation has been checked.
+**A longer time also keeps your iPhone unlocked longer.** Once Face ID recognizes you, your iPhone stays unlocked until the screen turns off, and anyone who picks it up before then can get into it. The side button turns the screen off and locks your iPhone right away. A longer time also uses more battery. The setting has no effect in Low Power Mode, or while your iPhone is face down, in a pocket, or too hot. In a test on an iPhone 16 with iOS 27.2.1, it kept the screen on, but not every choice and situation has been tested.
 
 You won't see any lyrics:
 
 - when lrclib.net doesn't have the song, or only has lyrics that aren't synced to the music
+- when it only has versions of the song with a different length, and their timing differs
 - while the large album cover is open
 - on the dimmed always-on display
 - when there isn't enough room below the clock
+
+VoiceOver doesn't read the lyrics, and their size doesn't follow the text size you set in iOS.
 
 **Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.locklyrics]`. They don't contain any song titles or lyrics.
 

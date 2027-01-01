@@ -28,12 +28,12 @@
   {
    "id": "com.cla33ic.locklyrics",
    "name": "LockLyrics (beta)",
-   "version": "0.9.2",
+   "version": "0.9.3",
    "author": "cla33ic",
-   "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Not yet tested on an iPhone or with a real music app.",
+   "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Version 0.9.2 worked on an iPhone 16 with iOS 27.2.1 and Spotify. 0.9.3 was released before being tried on an iPhone.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.locklyrics-0.9.2.json",
-   "sha256": "8e599205168cc655c47ae4038a60ea7765b0eecd7cd5a272ecab309aa16d73b5",
+   "file": "packages/com.cla33ic.locklyrics-0.9.3.json",
+   "sha256": "b412090b5cf3f579926d443031fad1efa211f3124f8810c54ca0071d6196085d",
    "icon": "icons/com.cla33ic.locklyrics.png"
   }
  ],

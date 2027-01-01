@@ -5,12 +5,12 @@
   {
    "id": "com.cla33ic.camerabutton",
    "name": "CameraButton",
-   "version": "1.0",
+   "version": "1.1",
    "author": "cla33ic",
    "description": "Choose what happens when you press Camera Control once or twice, such as turning on the flashlight, opening an app, or running a shortcut. Only for iPhones with Camera Control.",
    "section": "Buttons",
-   "file": "packages/com.cla33ic.camerabutton-1.0.json",
-   "sha256": "897c6f2dc79f9a5aaf61bd26fc8d60825d8e3349aeb9a293fdd1901bd1ffae56",
+   "file": "packages/com.cla33ic.camerabutton-1.1.json",
+   "sha256": "ec44331dcfcff2c7186126e50abfed32a8245941f5158596a8eaf6952675bf70",
    "icon": "icons/com.cla33ic.camerabutton.png"
   },
   {

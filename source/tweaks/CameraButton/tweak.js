@@ -76,8 +76,8 @@ function count() {
 // ---------------- the actions ----------------
 // The press that was held back, as often as iOS wants it: iOS opens its camera app. iOS would mix it up with a press that is
 // just being made, so it waits for the end of that one.
-function camera(name, n, tries = 10) {
-  if (held) { if (!tries) return "not while the button is held"; after(0.1, () => { const late = camera(name, n, tries - 1); if (late) tell(late, n); }); return; }
+function camera(n, tries = 10) {
+  if (held) { if (!tries) return "not while the button is held"; after(0.1, () => { const late = camera(n, tries - 1); if (late) tell(late, n); }); return; }
   const button = app().captureHardwareButton(), [down, up, accessibility] = times;
   try { replaying = true; for (let i = clicks(button); i > 0; i--) { button.call(DOWN, down, accessibility); button.call(UP, up, down, accessibility); } } catch (e) { giveBack(e); return "failed"; } finally { replaying = false; }
 }
@@ -91,30 +91,31 @@ function open(name) {
 }
 // In the background, as from iOS's own Action button setting. iOS tells only an object of its own kind how the run ended,
 // and a tweak cannot make one.
+// A shortcut chosen from jinsb's list comes with its identifier; a jinsb without the list knows only the typed name.
 let runs = {};                                          // the last run of each shortcut
-function shortcut(name) {
-  if (runs[name] && runs[name].isRunning()) return "still running";
+function shortcut(name, id) {
+  const which = id || name; if (runs[which] && runs[which].isRunning()) return "still running";
   const request = cls("WFWorkflowRunRequest").alloc().initWithInput_presentationMode_(null, 1); request.setRunSource_("action-button");
-  const queue = cls("NSOperationQueue").mainQueue().underlyingQueue(), which = cls("WFWorkflowDatabaseRunDescriptor").alloc().initWithName_(name);
-  runs[name] = cls("WFWorkflowRunnerClient").alloc().initWithDescriptor_runRequest_delegateQueue_(which, request, queue); runs[name].start();
-  return "handed to iOS. If nothing happens, check the name in the settings";
+  const queue = cls("NSOperationQueue").mainQueue().underlyingQueue(), one = cls("WFWorkflowDatabaseRunDescriptor").alloc();
+  runs[which] = cls("WFWorkflowRunnerClient").alloc().initWithDescriptor_runRequest_delegateQueue_(id ? one.initWithIdentifier_(id) : one.initWithName_(name), request, queue); runs[which].start();
+  return "handed to iOS. If nothing happens, " + (id ? "choose the shortcut again" : "check the name") + " in the tweak's settings";
 }
 // What an action returns is added to its line in the log.
 const ACTIONS = {
-  "Camera": camera,
+  "Camera": n => camera(n),
   "Nothing": () => {},
   "Flashlight": () => { const light = cls("SBUIFlashlightController").sharedInstance(); light.setLevel_(light.level() ? 0 : 4); },
   "Silent mode": () => { const ringer = app().ringerControl(); ringer.setRingerMuted_withFeedback_reason_clientType_(!ringer._accessibilityIsRingerMuted(), true, "CameraButton", 0); },
   "Screenshot": () => { app().takeScreenshot(); },
   "Lock": () => { app()._simulateLockButtonPress(); },
   "Play/Pause": () => { cls("SBMediaController").sharedInstance().togglePlayPauseForEventSource_(0); },
-  "App": open,
-  "Shortcut": shortcut,
+  "App": (n, name) => open(name),
+  "Shortcut": (n, name, id) => shortcut(name, id),
 };
 const NAMED = ["App", "Shortcut"];                      // these need the text field
 function perform(action, key, n) {
-  const name = String(pref(key + "Target") || "").trim(); if (NAMED.includes(action) && !name) return "no name in the settings";
-  try { return ACTIONS[action](name, n); } catch (e) { return NAMED.includes(action) ? "failed" : "failed: " + e; }       // (an error's text may hold the name)
+  const name = String(pref(key + "Target") || "").trim(); if (NAMED.includes(action) && !name) return "no name in the tweak's settings";
+  try { return ACTIONS[action](n, name, String(pref(key + "TargetID") || "")); } catch (e) { return NAMED.includes(action) ? "failed" : "failed: " + e; }       // (an error's text may hold the name)
 }
 function run(two, n) {
   const key = two ? "double" : "single", action = pref(key), more = perform(action, key, n);

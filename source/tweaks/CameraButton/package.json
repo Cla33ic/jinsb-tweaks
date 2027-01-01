@@ -1,16 +1,16 @@
 {
   "id": "com.cla33ic.camerabutton",
   "name": "CameraButton",
-  "version": "1.0",
+  "version": "1.1",
   "author": "cla33ic",
   "section": "Buttons",
   "description": "Choose what happens when you press Camera Control once or twice, such as turning on the flashlight, opening an app, or running a shortcut. Only for iPhones with Camera Control.",
   "prefs": [
     { "key": "single", "title": "One press", "kind": "choice", "default": "Camera", "options": ["Camera", "Nothing", "Flashlight", "Silent mode", "Screenshot", "Lock", "Play/Pause", "App", "Shortcut"] },
-    { "key": "singleTarget", "title": "App or shortcut for one press", "kind": "text", "default": "" },
+    { "key": "singleTarget", "title": "App or shortcut for one press", "kind": "text", "default": "", "shortcutsFor": "single" },
     { "key": "double", "title": "Two presses", "kind": "choice", "default": "Flashlight", "options": ["Camera", "Nothing", "Flashlight", "Silent mode", "Screenshot", "Lock", "Play/Pause", "App", "Shortcut"] },
-    { "key": "doubleTarget", "title": "App or shortcut for two presses", "kind": "text", "default": "" },
-    { "kind": "note", "title": "For \"App\" or \"Shortcut,\" type the name exactly as you see it on the Home Screen or in the Shortcuts app. If nothing happens, check the name, then look in jinsb's Log tab. Apps don't open from the lock screen." },
+    { "key": "doubleTarget", "title": "App or shortcut for two presses", "kind": "text", "default": "", "shortcutsFor": "double" },
+    { "kind": "note", "title": "For \"App\" or \"Shortcut,\" type the name exactly as you see it on the Home Screen or in the Shortcuts app. If you see a list button next to the field, you can also choose your shortcut there. If nothing happens, check the name, then look in jinsb's Log tab. Apps don't open from the lock screen." },
     { "key": "wait", "title": "Wait for a second press (seconds)", "kind": "slider", "default": 0.3, "min": 0.2, "max": 1, "step": 0.05 },
     { "kind": "note", "title": "After one press, the tweak waits this long for a second one. If you set two presses to \"Nothing,\" it doesn't wait." },
     { "kind": "note", "title": "\"Camera\" opens the app you chose in iOS Settings under Camera Control. Pressing and holding, light presses, and swipes work as before, and so does the button in camera apps. The tweak also leaves the button alone while the screen is off, while your iPhone is covered (in a pocket, for example), or while Game Mode is on." }

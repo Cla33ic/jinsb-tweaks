@@ -103,7 +103,7 @@ Lets you choose what Camera Control does: one action for one press, and another 
 CameraButton only works on iPhones with Camera Control. It was built for jinsb 2.6.0 and iOS 27.0.1 to 27.2.1. Camera, Flashlight, Silent mode, Screenshot, Lock, Play/Pause, and Shortcut have been tested on an iPhone 16 with iOS 27.2.1. So far, App has only been tested with a simulated button on a Mac. No other iPhones have been tested yet. If the button misbehaves, turn the tweak off in jinsb under **Tweaks**, or restart your iPhone. A restart puts the button back to normal.
 
 - **One press** and **Two presses**: Camera, Nothing, Flashlight, Silent mode, Screenshot, Lock, Play/Pause, App, or Shortcut.
-- **App or shortcut for one press** and **App or shortcut for two presses**: the name of the app as you see it on the home screen, or the exact name of the shortcut. An app's bundle identifier (like `com.apple.mobilesafari`) works too.
+- **App or shortcut for one press** and **App or shortcut for two presses**: the name of the app as you see it on the home screen, or the exact name of the shortcut. An app's bundle identifier (like `com.apple.mobilesafari`) works too. If your version of jinsb has a list of shortcuts for tweaks like this one, you'll see a list button next to the field while "Shortcut" is chosen, and you can pick your shortcut there instead of typing its name. jinsb 2.6.0 doesn't have the list yet.
 - **Wait for a second press (seconds)**: how long the tweak waits for a second press after the first, from 0.2 to 1 second. If you set two presses to "Nothing," it doesn't wait.
 
 CameraButton doesn't change:
@@ -118,7 +118,7 @@ Good to know:
 - CameraButton goes by its own settings, even if iOS is set to open the camera with a double click.
 - If Camera Control is turned off in iOS Settings, CameraButton won't work.
 - On the lock screen, "App" doesn't work, and iOS decides whether a shortcut can run. All the other actions work there. None of the actions unlock your iPhone.
-- Shortcuts run in the background, without opening the Shortcuts app. CameraButton can't tell whether iOS found your shortcut. If nothing happens, check its name.
+- Shortcuts run in the background, without opening the Shortcuts app. CameraButton can't tell whether iOS found your shortcut. If nothing happens, check its name or choose it from the list again.
 - If CameraButton runs into an error, it hands the button back to iOS until you turn the tweak off and on again.
 
 **Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.camerabutton]`. They show each press and the chosen action, but not the names of your apps or shortcuts.

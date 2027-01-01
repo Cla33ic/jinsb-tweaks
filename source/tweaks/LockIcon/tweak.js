@@ -2,7 +2,8 @@
 //
 // There are two locks. The lock screen has one in its cover sheet, and a phone with a Dynamic Island has another one in the
 // island. There the first one is hidden, but iOS keeps its state up to date all the same. So on such a phone this tweak
-// shows the lock of the lock screen and takes the one out of the island, the way iOS does it for StandBy.
+// shows the lock of the lock screen and takes the one out of the island, the way iOS does it for StandBy. Or it leaves both where
+// they are and gives the one in the island the design and the color; its place and its size are then iOS's.
 //
 // Only the look is changed. Nothing here calls or hooks anything that has to do with Face ID, the passcode or the lock's
 // state, and there is no hook at all: iOS keeps what is set here, and a slow check repairs the rest.
@@ -10,7 +11,7 @@
 // The way back: for each change SpringBoard gets an undo manager of its own that knows Apple's value. It is used when the
 // tweak is switched off, and SpringBoard uses it by itself when jinsb goes away. Afterwards it has nothing left to undo,
 // and that is how the check sees that SpringBoard has put Apple's look back.
-const APPLE = "Apple's default", LOCK_SCREEN = "Lock screen", HIDDEN = "Hidden";
+const APPLE = "Apple's default", LOCK_SCREEN = "Lock screen", ISLAND = "Dynamic Island", HIDDEN = "Hidden";
 const CUSTOM = ["Custom", "Own colour"];                 // the second one is what 1.0 called it: it can still be stored
 const COLORS = { White: "FFFFFF", Black: "000000", Red: "FF3B30", Orange: "FF9500", Yellow: "FFCC00", Green: "34C759", Blue: "007AFF", Purple: "AF52DE", Pink: "FF2D55" };
 const STRETCH = 1.13;                                   // iOS draws the lock this much larger than the size it is given
@@ -29,9 +30,22 @@ const THEIR_HEIGHT = 92.4, UNIT = HEIGHT / THEIR_HEIGHT;                // Latch
 const setTo = (id, key, type, value) => `<LKStateSetValue targetId="${id}" keyPath="${key}"><value type="${type}" value="${value}"/></LKStateSetValue>`;
 const basic = (id, key, length, fill = "backwards") => `<LKStateTransitionElement key="${key}" targetId="${id}"><animation type="CABasicAnimation" keyPath="${key}" duration="${length}" fillMode="${fill}" timingFunction="default"/></LKStateTransitionElement>`;
 const SPRING = '<LKStateTransitionElement key="position.x" targetId="#shake"><animation type="CASpringAnimation" damping="40" mass="3" stiffness="2200" keyPath="position.x" beginTime="0.075" duration="0.78" fillMode="both" speed="1.4"/></LKStateTransitionElement>';
-function drawn({ frames, steps, canvas: [width, height], part: [x, y, w, h] }) {
-  // The part of the canvas that is ever used hangs from the top edge of the lock, so that nothing reaches the island or the notch.
-  const middle = (height - THEIR_HEIGHT) / 2 - y;
+// Where the canvas has its middle, seen from the middle of the lock, and how far the lock shakes.
+// On the lock screen the part of the canvas that is ever used hangs from the top edge of the lock, so that nothing reaches the island or the notch.
+const onLockScreen = ({ canvas: [, height], part: [, y] }) => ({ scale: 1, across: 0, middle: (height - THEIR_HEIGHT) / 2 - y, shake: 40 });
+// In the island that part is made as large as the space there allows: the island's round end on one side, the camera on the other, where there is
+// no screen at all. These are the lengths that hold while the island is closed and while it is open, in the points of the lock. iOS shakes the whole island.
+const TO_CAMERA = 5.5, ROUND = 18.5;
+function inIsland({ canvas: [width, height], part: [x, y, w, h] }, mirrored) {
+  const a = w * UNIT / 2, b = h * UNIT / 2, both = 4 * a * a + b * b;
+  let scale = ROUND / Math.hypot(a, b), aside = 0;
+  if (scale * a > TO_CAMERA) {                          // too wide to stay in the middle of the lock: it moves away from the camera
+    scale = (2 * a * TO_CAMERA + Math.sqrt(4 * a * a * TO_CAMERA ** 2 + both * (ROUND ** 2 - TO_CAMERA ** 2))) / both;
+    aside = (TO_CAMERA / scale - a) / UNIT * (mirrored ? -1 : 1);
+  }
+  return { scale, across: aside + width / 2 - x - w / 2, middle: height / 2 - y - h / 2, shake: 0 };
+}
+function drawn({ frames, steps, canvas: [width, height], part: [x, y, w, h] }, { across, middle, shake }) {
   const layer = (id, at, w, h, inside = "") => `<CALayer id="#${id}" name="${id}" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 ${w} ${h}" position="${at}">${inside}</CALayer>`;
   const marks = frames === 1 ? steps : steps + 1;       // as in LatchKey: without the mark at the end, the last picture comes only when the second is over
   const times = Array.from({ length: marks }, (_, i) => i * frames / 60).map(time => `<real value="${time.toFixed(6)}"/>`).join("");
@@ -39,9 +53,9 @@ function drawn({ frames, steps, canvas: [width, height], part: [x, y, w, h] }) {
   const move = (from, to, elements = "") => `<LKStateTransition fromState="${from}" toState="${to}"><elements>${elements}</elements></LKStateTransition>`;
   const sleep = basic("#container", "transform.scale.xy", 0.25) + basic("#container", "opacity", 0.25);
   return '<?xml version="1.0" encoding="UTF-8"?><caml xmlns="http://www.apple.com/CoreAnimation/1.0"><CALayer id="#all" name="LockIcon"><sublayers>' +
-    layer("container", `0 ${middle}`, width, height, `<sublayers>${layer("shake", `${width / 2} ${height / 2}`, width, height, `<sublayers>${layer("film", `${x + w / 2} ${y + h / 2}`, w, h)}</sublayers>`)}</sublayers>`) + "</sublayers><states>" +
+    layer("container", `${across} ${middle}`, width, height, `<sublayers>${layer("shake", `${width / 2} ${height / 2}`, width, height, `<sublayers>${layer("film", `${x + w / 2} ${y + h / 2}`, w, h)}</sublayers>`)}</sublayers>`) + "</sublayers><states>" +
     state("Sleep", setTo("#container", "transform.scale.xy", "real", 0.75) + setTo("#container", "opacity", "integer", 0)) + state("Locked") + state("Unlocked", '<LKStateSetValue targetId="#film" keyPath="contents"/>') +
-    state("Error", setTo("#shake", "position.x", "real", width / 2 + 40) + setTo("#container", "position.x", "real", -40)) + "</states><stateTransitions>" +
+    state("Error", setTo("#shake", "position.x", "real", width / 2 + shake) + setTo("#container", "position.x", "real", across - shake)) + "</states><stateTransitions>" +
     move("*", "Unlocked", `<LKStateTransitionElement key="contents" targetId="#film"><animation type="CAKeyframeAnimation" calculationMode="discrete" keyPath="contents" duration="1" fillMode="backwards" timingFunction="linear"><keyTimes>${times}</keyTimes></animation></LKStateTransitionElement>`) +
     move("Unlocked", "*") + move("*", "Sleep", sleep) + move("Sleep", "*", sleep) + move("*", "Error", basic("#container", "position.x", 0.2, "both") + SPRING) +
     move("Error", "*", basic("#container", "position.x", 0.25) + basic("#shake", "position.x", 0.25)) + "</stateTransitions></CALayer></caml>";
@@ -479,30 +493,197 @@ const ICONS = {
   ] },
 };
 
+// SpringBoard sends these in the order they were made when jinsb is gone.
+const undoManager = () => {
+  const undo = cls("NSUndoManager").call("new");
+  undo.setLevelsOfUndo_(1);                             // a newer value takes the place of the older one
+  whenGone(undo, "undo", 0);
+  return undo;
+};
+
+// One message for each undo manager, so that it is complete at any moment.
+const remember = (undo, target, values) => undo.registerUndoWithTarget_selector_object_(target, "setValuesForKeysWithDictionary:", values);
+const takeBack = undo => {
+  if (!undo.canUndo()) return false;
+  undo.undo();
+  return true;
+};
+
+const made = {};                                        // the colors made so far
+function wantedHex() {
+  const name = pref("color"), text = CUSTOM.includes(name) ? String(pref("hex")).trim().replace(/^#/, "") : COLORS[name];
+  if (!text || !/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(text)) return null;
+  return (text.length === 3 ? text.replace(/./g, "$&$&") : text).toUpperCase();
+}
+const partsOf = hex => [0, 2, 4].map(at => parseInt(hex.substr(at, 2), 16) / 255);
+function wantedColor(hex, shaded) {
+  if (!hex) return null;
+  const key = hex + (shaded ? " shaded" : "");
+  if (!(key in made)) made[key] = makeColor(partsOf(hex), shaded);
+  return made[key];                                     // null too: what this iOS lacks is not asked for again
+}
+
+// Apple's method for the color reaches only some parts of the drawing: on an iPhone 16 the body stayed white. So a filter
+// over the whole drawing gives everything in it the color, and keeps only how opaque it is. A design with shades keeps them: its white
+// turns into the color and its black stays. For a dark color that would leave nothing to see, so there its black turns light.
+const BRIGHTNESS = [0.2126, 0.7152, 0.0722];
+const isDark = color => color.reduce((sum, part, i) => sum + part * BRIGHTNESS[i], 0) < 0.15;
+const isAlmostBlack = color => Math.max(...color) < 0.3;          // pure blue is dark too, but it can be seen on black
+function makeColor(color, shaded) {
+  const filter = canTint() && cls("CAFilter").filterWithType_("colorMatrix");
+  if (!filter) return null;                             // Apple's color is better than half a lock in another one
+  const ink = shaded && isDark(color) ? 0.7 : 0;
+  const row = part => shaded ? [...BRIGHTNESS.map(share => share * (part - ink)), 0, ink] : [0, 0, 0, 0, part];
+  const matrix = [...color.flatMap(row), 0, 0, 0, 1, 0];
+  filter.setValue_forKey_(cls("NSValue").valueWithCAColorMatrix_(matrix), "inputColorMatrix");
+  return { filter, color: cls("UIColor").colorWithRed_green_blue_alpha_(...color, 1) };
+}
+
+// The design, the color and, on the lock screen, the place of one of the two locks.
+function makeLook(lock, island) {
+  const drawing = lock.call("_lockView"), canvas = drawing.layer();
+  const tintUndo = undoManager(), iconUndo = undoManager(), lookUndo = island ? null : undoManager();
+  if (!island) whenGone(lock, "setNeedsLayout", 0);
+
+  let stock = {};
+  function stockHex() {                                 // the color iOS gives the lock
+    if (stock.color !== stockColor) {
+      const color = cls("CIColor").alloc().initWithColor_(stockColor), parts = [color.red(), color.green(), color.blue()].map(part => Math.min(1, Math.max(0, part)));
+      stock = { color: stockColor, hex: parts.map(part => Math.round(part * 255).toString(16).padStart(2, "0")).join("").toUpperCase() };
+    }
+    return stock.hex;
+  }
+
+  let own = null;                                       // the color the lock has from us, null for Apple's
+  function tint(wanted) {
+    if (!wanted) { takeBack(tintUndo); return; }
+    const fresh = !tintUndo.canUndo();
+    if (!fresh && wanted === own) return;
+    if (fresh) remember(tintUndo, canvas, { filters: null });       // iOS itself sets no filter here
+    canvas.setFilters_([wanted.filter]);
+    if (!tintUndo.canUndo()) canvas.setFilters_(null);  // used during a pause of jinsb: applyLook or the next check starts over
+  }
+
+  // Our icon takes the place of the layers in Apple's drawing, with states of the same names. Each of ours does to Apple's layers
+  // what Apple's does, so the lock is right again whenever they come back.
+  let ready = null, checked;
+  const drawable = () => {                              // asked once for each lock: the answer is the same until SpringBoard starts again
+    if (checked === undefined && !(checked = canDraw(drawing))) log("this iOS has changed the lock's drawing: no icon");
+    return checked;
+  };
+  function dropIcon() {                                 // SpringBoard need not keep a picture that is not shown
+    if (!ready) return;
+    takeBack(iconUndo);
+    ready = null;
+  }
+  function showIcon(icon) {
+    if (ready && ready.icon === icon && (!ready.values || iconUndo.canUndo())) return !!ready.values;
+    if (!icon || !canTint() || !drawable()) { dropIcon(); return false; }
+    if (!ready || ready.icon !== icon) {
+      dropIcon();
+      ready = { icon, values: null };                 // null when something is missing: Apple's lock then
+      ready.values = makeIcon(icon);
+    }
+    if (!ready.values) return false;
+    const root = partOf(drawing, "rootLayer"), control = partOf(drawing, "stateController");
+    const apple = { sublayers: root.sublayers(), states: root.states(), stateTransitions: root.stateTransitions() };
+    remember(iconUndo, root, apple);
+    root.setValuesForKeysWithDictionary_(ready.values);
+    if (!iconUndo.canUndo()) { root.setValuesForKeysWithDictionary_(apple); return false; }     // used during a pause of jinsb: applyLook or the next check starts over
+    const now = control.stateOfLayer_(root), name = now && now.name(), state = ready.values.states.find(one => one.name() === name);
+    if (state) control.setState_ofLayer_transitionSpeed_(state, root, 0);
+    return true;
+  }
+  function makeIcon(icon) {
+    const root = partOf(drawing, "rootLayer"), theirs = root.states() || [], names = theirs.map(state => state.name());
+    if (!names.includes("Locked") || !names.includes("Unlocked")) { log("this iOS has changed the lock's drawing: no icon. Its states: " + (names.join(", ") || "none")); return null; }
+    const { pictures, steps = pictures.length } = icon, where = island ? inIsland(icon, lock.effectiveUserInterfaceLayoutDirection() === 1) : onLockScreen(icon);
+    const pack = cls("CAPackage").packageWithData_type_options_error_(dataOf(base64(drawn({ ...icon, steps }, where))), "com.apple.coreanimation-xml", null, null), all = pack && pack.rootLayer();
+    const images = new Map();                           // some pictures come more than once
+    if (all) new Set(pictures).forEach(text => images.set(text, imageOf(text)));
+    if (!all || ![...images.values()].every(image => image)) { log("the icon could not be made"); return null; }
+    const film = [0, 1, 2].reduce(layer => layer.sublayers()[0], all), states = all.states(), ours = states.map(state => state.name()), moves = all.stateTransitions();
+    const shown = Array.from({ length: steps }, (_, i) => images.get(pictures[i % pictures.length]));
+    film.setContents_(shown[0]);
+    states[ours.indexOf("Unlocked")].elements()[0].setValue_(images.get(pictures[pictures.length - 1]));
+    moves.find(move => move.toState() === "Unlocked").elements()[0].animation().setValues_(shown);
+    states.forEach((state, i) => {
+      const same = theirs[names.indexOf(ours[i])];
+      if (same) state.setElements_([...state.elements(), ...same.elements()]);
+    });
+    const [x, y, width, height] = root.bounds(), scale = width / WIDTH * UNIT * where.scale, down = root.contentsAreFlipped() ? 1 : -1;
+    all.setAffineTransform_([scale, 0, 0, down * scale, x + width / 2, y + height / 2]);
+    if (down < 0) film.setAffineTransform_([1, 0, 0, -1, 0, 0]);          // the picture itself is not upside down
+    return { sublayers: [all], states: states.concat(theirs.filter((state, i) => !ours.includes(names[i]))), stateTransitions: moves };
+  }
+
+  // Apple's own way to place the lock (StandBy uses it): the size, its top left corner and the size of the Face ID glyph.
+  // A larger lock grows downwards, because the island ends right above it.
+  const [stockWidth, stockHeight] = metrics.proudLockAssetSize(), middle = metrics.proudLockCenterFromTopOfScreen();
+  function place({ part: [, , partWidth, partHeight] = [0, 0, 0, 0] } = {}) {
+    const scale = (Number(pref("size")) || 100) / 100, iconWidth = partWidth * UNIT, iconHeight = partHeight * UNIT, width = stockWidth * scale, height = stockHeight * scale;
+    const inside = (value, half, most) => Math.min(most - half - EDGE, Math.max(half + EDGE, value));
+    const across = lock.bounds()[2] || device.width;
+    const x = inside(across / 2 + Number(pref("side")), Math.max(width, iconWidth * scale) / 2, across);
+    const y = inside(middle + (height - stockHeight) / 2 + Number(pref("down")), height / 2, device.height - Math.max(0, iconHeight * scale - height));      // an icon may hang lower than the lock
+    const given = [width / STRETCH, height / STRETCH];
+    return [given, [x - given[0] / 2, y - given[1] / 2], height * FACE];
+  }
+
+  function showDesign() {                               // and its color; gives back the design, if it could be shown
+    const icon = ICONS[pref("icon")], shown = showIcon(icon) ? icon : undefined, shaded = shown && shown.shaded;
+    let hex = wantedHex();
+    if (island && hex && isAlmostBlack(partsOf(hex))) {
+      if (tooDark !== hex) log("#" + hex + " cannot be seen in the black island: the original color is used there");
+      tooDark = hex;
+      hex = null;
+    }
+    const wanted = wantedColor(hex || (shown && shown.white && stockColor ? stockHex() : null), shaded);
+    tint(wanted);
+    own = wanted;
+    return shown;
+  }
+
+  let stockColor = null, placed = "", tooDark = "";
+  function applyLook() {
+    const now = lock.contentColor();
+    if (!now) return;                                   // iOS has not given it a color yet
+    const fresh = !lookUndo.canUndo();
+    // iOS gives the lock a new color when the wallpaper changes: then that is the one to go back to.
+    const changed = !(own && now.isEqual_(own.color)) && !(stockColor && now.isEqual_(stockColor));
+    if (changed) stockColor = now;
+    if (fresh) placed = "";                             // also when something below fails: the next check places it then
+    if (fresh || changed) remember(lookUndo, lock, { overridesSizing: false, contentColor: stockColor });
+    const shown = showDesign();
+    const color = own ? own.color : stockColor;
+    if (!now.isEqual_(color)) lock.setContentColor_(color);
+    const where = place(shown), key = JSON.stringify(where);
+    if (key !== placed) {
+      lock.setOverrideSize_offset_extent_(...where);
+      lock.setNeedsLayout();
+      placed = key;
+    }
+    if (!lookUndo.canUndo()) applyLook();               // SpringBoard has used it in the meantime, during a pause of jinsb
+  }
+
+  return {
+    lock,
+    drawing,
+    apply: island ? showDesign : applyLook,             // iOS gives the lock in the island no color, and its place and size are its own
+    takeBack() {
+      takeBack(tintUndo);
+      dropIcon();
+      if (lookUndo && takeBack(lookUndo)) lock.setNeedsLayout();
+    },
+  };
+}
+
 function makeTweak() {
   const box = owner.view();                             // the lock with Face ID's hints; hidden on a phone with an island
-  const lock = owner.proudLockContainerViewController().view(), drawing = lock.call("_lockView"), canvas = drawing.layer();
   const hasIsland = box.isHidden();
-  const [stockWidth, stockHeight] = metrics.proudLockAssetSize();
-  const middle = metrics.proudLockCenterFromTopOfScreen();
-
-  // SpringBoard sends these in this order when jinsb is gone: the island's lock is back before the other one is hidden.
-  const undoManager = () => {
-    const undo = cls("NSUndoManager").call("new");
-    undo.setLevelsOfUndo_(1);                           // a newer value takes the place of the older one
-    whenGone(undo, "undo", 0);
-    return undo;
-  };
-  const islandUndo = undoManager(), boxUndo = undoManager(), drawingUndo = undoManager(), tintUndo = undoManager(), iconUndo = undoManager(), lookUndo = undoManager();
-  whenGone(lock, "setNeedsLayout", 0);
-
-  // One message for each undo manager, so that it is complete at any moment.
-  const remember = (undo, target, values) => undo.registerUndoWithTarget_selector_object_(target, "setValuesForKeysWithDictionary:", values);
-  const takeBack = undo => {
-    if (!undo.canUndo()) return false;
-    undo.undo();
-    return true;
-  };
+  // In this order: the island's lock is back before the other one is hidden.
+  const islandUndo = undoManager(), boxUndo = undoManager(), drawingUndo = undoManager();
+  const screenLook = makeLook(owner.proudLockContainerViewController().view(), false), { drawing } = screenLook;
 
   // Takes the lock out of the island and shows the one of the lock screen. The order matters: wherever jinsb ends or pauses
   // in here, at least one of the two can still be seen.
@@ -520,137 +701,6 @@ function makeTweak() {
     if (box.isHidden()) takeBack(islandUndo);
   }
 
-  const made = {};                                      // the colors made so far
-  function wantedHex() {
-    const name = pref("color"), text = CUSTOM.includes(name) ? String(pref("hex")).trim().replace(/^#/, "") : COLORS[name];
-    if (!text || !/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(text)) return null;
-    return (text.length === 3 ? text.replace(/./g, "$&$&") : text).toUpperCase();
-  }
-  function wantedColor(hex, shaded) {
-    if (!hex) return null;
-    const key = hex + (shaded ? " shaded" : "");
-    if (!(key in made)) made[key] = makeColor([0, 2, 4].map(at => parseInt(hex.substr(at, 2), 16) / 255), shaded);
-    return made[key];                                   // null too: what this iOS lacks is not asked for again
-  }
-
-  let stock = {};
-  function stockHex() {                                 // the color iOS gives the lock
-    if (stock.color !== stockColor) {
-      const color = cls("CIColor").alloc().initWithColor_(stockColor), parts = [color.red(), color.green(), color.blue()].map(part => Math.min(1, Math.max(0, part)));
-      stock = { color: stockColor, hex: parts.map(part => Math.round(part * 255).toString(16).padStart(2, "0")).join("").toUpperCase() };
-    }
-    return stock.hex;
-  }
-
-  // Apple's method for the color reaches only some parts of the drawing: on an iPhone 16 the body stayed white. So a filter
-  // over the whole drawing gives everything in it the color, and keeps only how opaque it is. A design with shades keeps them: its white
-  // turns into the color and its black stays. For a dark color that would leave nothing to see, so there its black turns light.
-  const BRIGHTNESS = [0.2126, 0.7152, 0.0722];
-  function makeColor(color, shaded) {
-    const filter = canTint() && cls("CAFilter").filterWithType_("colorMatrix");
-    if (!filter) return null;                           // Apple's color is better than half a lock in another one
-    const dark = color.reduce((sum, part, i) => sum + part * BRIGHTNESS[i], 0) < 0.15, ink = shaded && dark ? 0.7 : 0;
-    const row = part => shaded ? [...BRIGHTNESS.map(share => share * (part - ink)), 0, ink] : [0, 0, 0, 0, part];
-    const matrix = [...color.flatMap(row), 0, 0, 0, 1, 0];
-    filter.setValue_forKey_(cls("NSValue").valueWithCAColorMatrix_(matrix), "inputColorMatrix");
-    return { filter, color: cls("UIColor").colorWithRed_green_blue_alpha_(...color, 1) };
-  }
-  let own = null;                                       // the color the lock has from us, null for Apple's
-  function tint(wanted) {
-    if (!wanted) { takeBack(tintUndo); return; }
-    const fresh = !tintUndo.canUndo();
-    if (!fresh && wanted === own) return;
-    if (fresh) remember(tintUndo, canvas, { filters: null });       // iOS itself sets no filter here
-    canvas.setFilters_([wanted.filter]);
-    if (!tintUndo.canUndo()) canvas.setFilters_(null);  // used during a pause of jinsb: applyLook starts over
-  }
-
-  // Our icon takes the place of the layers in Apple's drawing, with states of the same names. Each of ours does to Apple's layers
-  // what Apple's does, so the lock is right again whenever they come back.
-  let ready = null;
-  function dropIcon() {                                 // SpringBoard need not keep a picture that is not shown
-    if (!ready) return;
-    takeBack(iconUndo);
-    ready = null;
-  }
-  function showIcon(icon) {
-    if (ready && ready.icon === icon && (!ready.values || iconUndo.canUndo())) return !!ready.values;
-    if (!icon || !canDraw(drawing) || !canTint()) { dropIcon(); return false; }
-    if (!ready || ready.icon !== icon) {
-      dropIcon();
-      ready = { icon, values: null };                 // null when something is missing: Apple's lock then
-      ready.values = makeIcon(icon);
-    }
-    if (!ready.values) return false;
-    const root = partOf(drawing, "rootLayer"), control = partOf(drawing, "stateController");
-    const apple = { sublayers: root.sublayers(), states: root.states(), stateTransitions: root.stateTransitions() };
-    remember(iconUndo, root, apple);
-    root.setValuesForKeysWithDictionary_(ready.values);
-    if (!iconUndo.canUndo()) { root.setValuesForKeysWithDictionary_(apple); return false; }     // used during a pause of jinsb: applyLook starts over
-    const now = control.stateOfLayer_(root), name = now && now.name(), state = ready.values.states.find(one => one.name() === name);
-    if (state) control.setState_ofLayer_transitionSpeed_(state, root, 0);
-    return true;
-  }
-  function makeIcon(icon) {
-    const root = partOf(drawing, "rootLayer"), theirs = root.states() || [], names = theirs.map(state => state.name());
-    if (!names.includes("Locked") || !names.includes("Unlocked")) { log("this iOS has changed the lock's drawing: no icon. Its states: " + (names.join(", ") || "none")); return null; }
-    const { pictures, steps = pictures.length } = icon;
-    const pack = cls("CAPackage").packageWithData_type_options_error_(dataOf(base64(drawn({ ...icon, steps }))), "com.apple.coreanimation-xml", null, null), all = pack && pack.rootLayer();
-    const images = new Map();                           // some pictures come more than once
-    if (all) new Set(pictures).forEach(text => images.set(text, imageOf(text)));
-    if (!all || ![...images.values()].every(image => image)) { log("the icon could not be made"); return null; }
-    const film = [0, 1, 2].reduce(layer => layer.sublayers()[0], all), states = all.states(), ours = states.map(state => state.name()), moves = all.stateTransitions();
-    const shown = Array.from({ length: steps }, (_, i) => images.get(pictures[i % pictures.length]));
-    film.setContents_(shown[0]);
-    states[ours.indexOf("Unlocked")].elements()[0].setValue_(images.get(pictures[pictures.length - 1]));
-    moves.find(move => move.toState() === "Unlocked").elements()[0].animation().setValues_(shown);
-    states.forEach((state, i) => {
-      const same = theirs[names.indexOf(ours[i])];
-      if (same) state.setElements_([...state.elements(), ...same.elements()]);
-    });
-    const [x, y, width, height] = root.bounds(), scale = width / WIDTH * UNIT, down = root.contentsAreFlipped() ? 1 : -1;
-    all.setAffineTransform_([scale, 0, 0, down * scale, x + width / 2, y + height / 2]);
-    if (down < 0) film.setAffineTransform_([1, 0, 0, -1, 0, 0]);          // the picture itself is not upside down
-    return { sublayers: [all], states: states.concat(theirs.filter((state, i) => !ours.includes(names[i]))), stateTransitions: moves };
-  }
-
-  // Apple's own way to place the lock (StandBy uses it): the size, its top left corner and the size of the Face ID glyph.
-  // A larger lock grows downwards, because the island ends right above it.
-  function place({ part: [, , partWidth, partHeight] = [0, 0, 0, 0] } = {}) {
-    const scale = (Number(pref("size")) || 100) / 100, iconWidth = partWidth * UNIT, iconHeight = partHeight * UNIT, width = stockWidth * scale, height = stockHeight * scale;
-    const inside = (value, half, most) => Math.min(most - half - EDGE, Math.max(half + EDGE, value));
-    const across = lock.bounds()[2] || device.width;
-    const x = inside(across / 2 + Number(pref("side")), Math.max(width, iconWidth * scale) / 2, across);
-    const y = inside(middle + (height - stockHeight) / 2 + Number(pref("down")), height / 2, device.height - Math.max(0, iconHeight * scale - height));      // an icon may hang lower than the lock
-    const given = [width / STRETCH, height / STRETCH];
-    return [given, [x - given[0] / 2, y - given[1] / 2], height * FACE];
-  }
-
-  let stockColor = null, placed = "";
-  function applyLook() {
-    const now = lock.contentColor();
-    if (!now) return;                                   // iOS has not given it a color yet
-    const fresh = !lookUndo.canUndo();
-    // iOS gives the lock a new color when the wallpaper changes: then that is the one to go back to.
-    const changed = !(own && now.isEqual_(own.color)) && !(stockColor && now.isEqual_(stockColor));
-    if (changed) stockColor = now;
-    if (fresh) placed = "";                             // also when something below fails: the next check places it then
-    if (fresh || changed) remember(lookUndo, lock, { overridesSizing: false, contentColor: stockColor });
-    const icon = ICONS[pref("icon")], shown = showIcon(icon);
-    const wanted = wantedColor(wantedHex() || (shown && icon.white ? stockHex() : null), shown && icon.shaded);
-    tint(wanted);
-    own = wanted;
-    const color = own ? own.color : stockColor;
-    if (!now.isEqual_(color)) lock.setContentColor_(color);
-    const where = place(shown ? icon : undefined), key = JSON.stringify(where);
-    if (key !== placed) {
-      lock.setOverrideSize_offset_extent_(...where);
-      lock.setNeedsLayout();
-      placed = key;
-    }
-    if (!lookUndo.canUndo()) applyLook();               // SpringBoard has used it in the meantime, during a pause of jinsb
-  }
-
   function hideDrawing() {                              // only the drawing: Face ID's hints stay
     if (drawingUndo.canUndo()) return;
     remember(drawingUndo, drawing, { hidden: false });
@@ -658,38 +708,55 @@ function makeTweak() {
     if (!drawingUndo.canUndo()) drawing.setHidden_(false);      // used during a pause of jinsb: the next check hides it
   }
 
-  return function apply(mode) {
+  let islandLook = null;
+  function findIslandLook() {                           // iOS makes the lock there when it shows it for the first time, and keeps it
+    const lock = islandLock();
+    if (!lock || (islandLook && islandLook.lock.isEqual_(lock))) return lock && islandLook;
+    if (islandLook) islandLook.takeBack();
+    return islandLook = makeLook(lock, true);
+  }
+
+  return function apply(wanted) {
+    const mode = wanted === ISLAND && !hasIsland ? LOCK_SCREEN : wanted;
     if (mode !== HIDDEN) takeBack(drawingUndo);
     if (mode === LOCK_SCREEN) {
       if (hasIsland) swapLocks();
-      applyLook();
-      return;
+      screenLook.apply();
+    } else if (mode === ISLAND && findIslandLook()) {
+      islandLook.apply();                               // before the lock comes back into the island
     }
+    if (mode === HIDDEN) {
+      if (!hasIsland) hideDrawing();
+      else if (!islandUndo.canUndo()) swapLocks();
+    }
+    if (mode !== ISLAND && islandLook) islandLook.takeBack();       // after the lock has left the island
+    if (mode === LOCK_SCREEN) return;
     if (mode !== HIDDEN) takeBack(islandUndo);
-    else if (!hasIsland) hideDrawing();
-    else if (!islandUndo.canUndo()) swapLocks();
     takeBack(boxUndo);
-    takeBack(tintUndo);
-    dropIcon();
-    if (takeBack(lookUndo)) lock.setNeedsLayout();
+    screenLook.takeBack();
   };
 }
 
 // A name that a new iOS no longer has would end SpringBoard (a key) or stop the script half way (a method).
 const has = (object, ...names) => names.every(name => object.respondsToSelector_(name));
 const canTint = () => !!cls("CAFilter") && has(cls("CAFilter"), "filterWithType:") && has(cls("NSValue"), "valueWithCAColorMatrix:");
+const holds = (object, ...names) => { const text = object ? object.call("_ivarDescription") : ""; return names.every(name => text.includes(name + " (")); };
 const partOf = (drawing, key) => drawing.valueForKey_("lockView").valueForKey_(key);
-let drawable;
-function canDraw(drawing) {                             // asked once: the answer is the same until SpringBoard starts again
-  const holds = (object, ...names) => { const text = object ? object.call("_ivarDescription") : ""; return names.every(name => text.includes(name + " (")); };
-  const check = () => {
-    if (!cls("CAPackage") || !has(cls("CAPackage"), "packageWithData:type:options:error:") || !cls("CIColor") || !cls("CIColor").instancesRespondToSelector_("initWithColor:") || !holds(drawing, "_lockView")) return false;
-    if (!holds(drawing.valueForKey_("lockView"), "_rootLayer", "_stateController")) return false;
-    const root = partOf(drawing, "rootLayer"), control = partOf(drawing, "stateController");
-    return !!root && !!control && has(root, "setStates:", "setStateTransitions:") && has(control, "stateOfLayer:", "setState:ofLayer:transitionSpeed:");
-  };
-  if (drawable === undefined && !(drawable = check())) log("this iOS has changed the lock's drawing: no icon");
-  return drawable;
+function canDraw(drawing) {
+  if (!cls("CAPackage") || !has(cls("CAPackage"), "packageWithData:type:options:error:") || !cls("CIColor") || !cls("CIColor").instancesRespondToSelector_("initWithColor:") || !holds(drawing, "_lockView")) return false;
+  if (!holds(drawing.valueForKey_("lockView"), "_rootLayer", "_stateController")) return false;
+  const root = partOf(drawing, "rootLayer"), control = partOf(drawing, "stateController");
+  return !!root && !!control && has(root, "setStates:", "setStateTransitions:") && has(control, "stateOfLayer:", "setState:ofLayer:transitionSpeed:");
+}
+let reachable;
+function islandLock() {                                 // null before iOS has shown it
+  if (reachable === false) return null;
+  const element = (reachable || holds(manager, "_lockElement")) && manager.valueForKey_("_lockElement");
+  if (element === null) return null;
+  if (!reachable) reachable = element && has(element, "leadingLock") && has(element.leadingLock(), "_lockView");
+  if (reachable) return element.leadingLock();
+  log("this iOS has changed the lock in the island: Apple's lock stays there");
+  return null;
 }
 function known() {
   if (!metrics || !has(metrics, "proudLockAssetSize", "proudLockCenterFromTopOfScreen") || !has(owner, "proudLockContainerViewController") ||

@@ -1,18 +1,18 @@
 {
   "id": "com.cla33ic.lockicon",
   "name": "LockIcon",
-  "version": "1.2.1",
+  "version": "1.3",
   "author": "cla33ic",
   "section": "Lock Screen",
-  "description": "Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen. Comes with eleven animated designs from the LatchKey tweak.",
+  "description": "Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island. Comes with eleven animated designs from the LatchKey tweak.",
   "prefs": [
-    { "key": "where", "title": "Lock icon", "kind": "choice", "default": "Lock screen", "options": ["Apple's default", "Lock screen", "Hidden"] },
+    { "key": "where", "title": "Lock icon", "kind": "choice", "default": "Lock screen", "options": ["Apple's default", "Lock screen", "Dynamic Island", "Hidden"] },
     { "key": "icon", "title": "Design", "kind": "choice", "default": "Apple's lock", "options": ["Apple's lock", "Duck", "Octopus", "Golden padlock", "Middle finger", "Lenny face", "checkra1n", "Face ID (blue)", "Face ID", "Face ID (small)", "Siri", "Apple logo"] },
     { "key": "color", "title": "Color", "kind": "choice", "default": "Original", "options": ["Original", "White", "Black", "Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Pink", "Custom"] },
     { "key": "hex", "title": "Custom color", "kind": "text", "default": "#FF9500" },
     { "key": "side", "title": "Left or right", "kind": "slider", "default": 0, "min": -180, "max": 180, "step": 1 },
     { "key": "down", "title": "Up or down", "kind": "slider", "default": 0, "min": -50, "max": 700, "step": 5 },
     { "key": "size", "title": "Size (%)", "kind": "slider", "default": 100, "min": 50, "max": 170, "step": 5 },
-    { "kind": "note", "title": "Design, color, position, and size only work when \"Lock icon\" is set to \"Lock screen.\" Position 0 is the lock's usual spot, or just below the Dynamic Island if your iPhone has one; negative values move the lock left or up. For a custom color, set \"Color\" to \"Custom\" and enter a code like #FF9500 under \"Custom color.\" If the code isn't valid, \"Original\" is used. The Siri design stays invisible until you unlock." }
+    { "kind": "note", "title": "\"Lock screen\" uses all the settings above. \"Dynamic Island\" keeps the lock in the island and uses only the design and color; on iPhones without an island, it works like \"Lock screen.\" A color that's almost black wouldn't show in the island, so the original color is used there instead. Position 0 is the lock's usual spot, or just below the island if there is one; negative values move the lock left or up. For your own color, set \"Color\" to \"Custom\" and enter a code like #FF9500. If the code isn't valid, \"Original\" is used. The Siri design stays invisible until you unlock." }
   ]
 }

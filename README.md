@@ -5,7 +5,7 @@ Two tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: o
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
 | <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background and fits up to eight icons |
-| <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or replaces it with one of eleven animated designs |
+| <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
 
 ## Install
 
@@ -50,23 +50,25 @@ Tested on an iPhone 16 with iOS 27.2.1. Other iPhones should work but haven't be
 
 The eleven designs, shown larger than on an iPhone. They were recorded in the iOS Simulator and arranged side by side. In each pair of rows, the top row shows them locked, and the bottom row shows them unlocking or unlocked. Siri shows nothing while locked.
 
-- **Lock icon**: "Lock screen" shows the lock where you want it, in the design, size, and color you choose. On iPhones with a Dynamic Island, the lock moves out of the island and onto the lock screen. "Apple's default" changes nothing. "Hidden" shows no lock at all.
+- **Lock icon**: "Lock screen" shows the lock where you want it, in the design, size, and color you choose. On iPhones with a Dynamic Island, the lock moves out of the island and onto the lock screen. "Dynamic Island" keeps the lock in the island, in the design and color you choose, and iOS decides its position and size. On iPhones without a Dynamic Island, it works like "Lock screen." "Apple's default" changes nothing. "Hidden" shows no lock at all.
 - **Design**: Apple's lock or one of eleven designs from [LatchKey](https://github.com/MDausch/LatchKey). Each of the eleven plays an animation when your iPhone unlocks and shakes when your face isn't recognized.
-- **Color**: the design's original colors, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole design, but the duck, the golden padlock, the middle finger, and Siri keep their shading and black lines. If the color is very dark, those lines turn light.
+- **Color**: the design's original colors, one of nine colors, or your own, entered as a hex code like `#FF9500`. A color you choose covers the whole design, but the duck, the golden padlock, the middle finger, and Siri keep their shading and black lines. On the lock screen, those lines turn light if the color is very dark.
 - **Left or right** and **Up or down**: how far to move the lock, in points. 0 is its usual spot or, on iPhones with a Dynamic Island, just below the island. Negative values move the lock left or up.
 - **Size (%)**: 100 is the normal size.
 
-Design, color, position, and size only work when **Lock icon** is set to "Lock screen." Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, Apple's lock comes back.
+Design, color, position, and size only work when **Lock icon** is set to "Lock screen" or "Dynamic Island." Position and size have no effect while the lock is in the island. Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, Apple's lock comes back.
 
 Good to know:
 
 - The designs are small pictures, so they look soft when you make them larger.
-- With "Original," six of the designs turn light or dark, like Apple's lock. The others keep their own colors.
+- With "Original," six of the designs turn light or dark, like Apple's lock. In the Dynamic Island, they're always white. The others keep their own colors.
+- In the Dynamic Island, each design is scaled to fit beside the camera, so the size differences between designs aren't the same as on the lock screen.
+- A color that's almost black wouldn't show in the Dynamic Island, so the original color is used there instead.
 - The Siri design stays invisible until you unlock.
 - At the largest size, the big designs can reach the date.
 - If an iOS update changes how Apple draws the lock, LockIcon may show Apple's lock instead of the design you chose.
 
-LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock, as well as all eleven designs, were tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested.
+LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock, as well as all eleven designs on the lock screen, were tested on an iPhone 16 with iOS 27.2.1. The "Dynamic Island" option has only been tested in the iOS Simulator with iOS 27.3. Other iPhones with Face ID should work but haven't been tested.
 
 ## Build
 

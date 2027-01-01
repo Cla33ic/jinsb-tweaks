@@ -75,7 +75,7 @@ LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding 
 
 Shows the current song's lyrics on the lock screen, above the music player: the line being sung and, in smaller text, the next one. They stay in sync when you pause, skip, or jump to another part of the song.
 
-**This is a beta.** So far, LockLyrics has only been tested in the iOS Simulator, with a test player. It hasn't been tested on an iPhone or with a real music app like YouTube Music, Spotify, or Apple Music. It was built for jinsb 2.6.0 and hasn't been tested with older versions.
+**This is a beta.** So far, LockLyrics has only been tested on an iPhone 16 with iOS 27.2.1, playing music in Spotify. Other iPhones and other music apps, like YouTube Music and Apple Music, haven't been tested. It was built for jinsb 2.6.0 and hasn't been tested with older versions.
 
 **You have to turn the lyrics on.** In jinsb, open **Tweaks**, tap **LockLyrics (beta)**, and turn on **Get lyrics from lrclib.net**. Until you do, nothing is sent and no lyrics appear. Once it's on, LockLyrics sends the title, artist, album, and length of each new song to [lrclib.net](https://lrclib.net), a free lyrics database. Like any website, lrclib.net also sees your IP address. The lyrics are only kept in memory and never saved.
 

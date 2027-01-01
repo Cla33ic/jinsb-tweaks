@@ -84,7 +84,7 @@ Shows the current song's lyrics on the lock screen, above the music player: the 
 - **Show later (seconds)**: how long to delay the lyrics if they're ahead of the song. Negative values show them sooner.
 - **Keep the screen on**: how long the lock screen stays on after you last touch or wake it, while lyrics are showing and music is playing. Choose 30 seconds, 60 seconds, or **While lyrics play**, which keeps it on for up to 10 minutes after your last touch. **Apple's default** changes nothing. A longer time also keeps your iPhone unlocked longer; see below.
 
-**A longer time also keeps your iPhone unlocked longer.** Once Face ID recognizes you, your iPhone stays unlocked until the screen turns off, and anyone who picks it up before then can get into it. The side button turns the screen off and locks your iPhone right away. A longer time also uses more battery. The setting has no effect in Low Power Mode, or while your iPhone is face down, in a pocket, or too hot. It's new in 0.9.4 and hasn't been tested on an iPhone yet.
+**A longer time also keeps your iPhone unlocked longer.** Once Face ID recognizes you, your iPhone stays unlocked until the screen turns off, and anyone who picks it up before then can get into it. The side button turns the screen off and locks your iPhone right away. A longer time also uses more battery. The setting has no effect in Low Power Mode, or while your iPhone is face down, in a pocket, or too hot. The setting was tried on an iPhone 16 with iOS 27.2.1 and keeps the screen on there, but not every choice and situation has been checked.
 
 You won't see any lyrics:
 

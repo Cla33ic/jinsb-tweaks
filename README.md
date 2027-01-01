@@ -23,7 +23,7 @@ You need [jinsb](https://github.com/34306/jinsb) on your iPhone.
 
 If your tweaks are already running, the new one starts right away. If not, it starts the next time you tap **Inject**. You'll find its switch and settings under **Tweaks**.
 
-To check for updates, pull down in **Sources**. A tweak with a new version shows **UPDATE** instead of a check mark. If that tweak is already running, the new version only starts after you quit jinsb, open it again, and tap **Inject**.
+To check for updates, pull down in **Sources**. A tweak with a new version shows **UPDATE** instead of a check mark. If the tweak is already running when you update it, the old version keeps running. To switch to the new one, quit jinsb, open it again, and tap **Inject**.
 
 ## DockPlus
 
@@ -38,7 +38,7 @@ Good to know:
 
 - Icons that no longer fit move to the first home screen page with room. If every page is full, they stay in the dock.
 - When you turn the tweak off or restart your iPhone, the icons in spots 5 to 8 move to the home screen too, because only four fit without the tweak. They return to the dock once the tweak is running again. Icons that moved because you chose a lower number stay on the home screen.
-- If jinsb is no longer running, the dock's background comes back, but the icons stay put until you turn the tweak off or restart your iPhone.
+- **To keep DockPlus working after you quit jinsb, you need jinsb 2.4.0 or later**, with "Stay without jinsb" turned on in jinsb's settings (it's on by default). DockPlus then keeps working until you respring or restart your iPhone. With an older version of jinsb, or with that setting off, DockPlus stops when jinsb is no longer running: the dock's background comes back, but the icons stay where they are until you turn the tweak off or restart your iPhone.
 - DockPlus keeps folders in the first four spots, because iOS would break up a folder in spots 5 to 8 on restart. A fifth folder moves to the home screen.
 - DockPlus doesn't move anything while you're arranging icons. It waits until you're done.
 - Atria, which comes with jinsb, also changes the dock's layout and background. Don't use both for the dock.
@@ -57,7 +57,7 @@ The eleven designs, shown larger than on an iPhone. They were recorded in the iO
 - **Left or right** and **Up or down**: how far to move the lock, in points. 0 is its usual spot or, on iPhones with a Dynamic Island, just below the island. Negative values move the lock left or up.
 - **Size (%)**: 100 is the normal size.
 
-Design, color, position, and size only work when **Lock icon** is set to "Lock screen" or "Dynamic Island." Position and size have no effect while the lock is in the island. Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, Apple's lock comes back.
+Design, color, position, and size only work when **Lock icon** is set to "Lock screen" or "Dynamic Island." Position and size have no effect while the lock is in the island. Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, Apple's lock comes back. LockIcon works only while jinsb is running, no matter which version of jinsb you have. The "Stay without jinsb" setting doesn't work with LockIcon, because LockIcon's images make it too large.
 
 Good to know:
 

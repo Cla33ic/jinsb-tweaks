@@ -1,6 +1,6 @@
 {
  "name": "cla33ic",
- "description": "Tweaks for the iPhone dock and Face ID lock icon.",
+ "description": "Tweaks for the iPhone dock and lock screen.",
  "packages": [
   {
    "id": "com.cla33ic.dockplus",
@@ -28,12 +28,12 @@
   {
    "id": "com.cla33ic.locklyrics",
    "name": "LockLyrics (beta)",
-   "version": "0.9",
+   "version": "0.9.1",
    "author": "cla33ic",
    "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Not yet tested on an iPhone or with a real music app.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.locklyrics-0.9.json",
-   "sha256": "48f77af6389845d19b4864d045a7d03f9f1cdf6c5f78c8a6293d07d2320673a0",
+   "file": "packages/com.cla33ic.locklyrics-0.9.1.json",
+   "sha256": "7c1533e8ea053afe76dd24b48ab8041af5133aa17a71669f567be5222df29a95",
    "icon": "icons/com.cla33ic.locklyrics.png"
   }
  ],

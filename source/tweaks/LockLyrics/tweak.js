@@ -134,7 +134,7 @@ function later(seconds, run) { let on = true; after(seconds, () => { if (on) run
  */
 function load(url, done) {
   const settings = cls("NSURLSessionConfiguration").ephemeralSessionConfiguration(), cache = cls("NSURLCache").alloc().initWithMemoryCapacity_diskCapacity_directoryURL_(4 << 20, 0, null);
-  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9 (jinsb tweak)" });
+  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/0.9.1 (jinsb tweak)" });
   settings.setTimeoutIntervalForResource_(15); settings.setURLCache_(cache);
   const session = cls("NSURLSession").sessionWithConfiguration_(settings), request = cls("NSURLRequest").requestWithURL_(cls("NSURL").URLWithString_(url));
   const task = session.dataTaskWithRequest_(request);
@@ -242,17 +242,46 @@ function timesOf(lines) {
 
 // ---- the lock screen ----
 
+/** What the tweak asks of iOS's own, undocumented classes; + is a method of the class itself. A version of iOS may lack some of it, so it is checked once at the start. */
+const ASKED = {
+  SBLockScreenManager: ["+sharedInstance", "coverSheetViewController", "isLockScreenVisible"],
+  CSCoverSheetViewController: ["mainPageContentViewController", "backgroundContentViewController", "backlightLuminance", "complicationContainerViewController", "complicationContainerUsesBottomPosition",
+    "_addBackgroundContentViewControllerForAction:", "_removeBackgroundContentViewController"],
+  CSMainPageContentViewController: ["combinedListViewController"], CSCombinedListViewController: ["supplementaryItemManager"], CSListItemManager: ["nowPlayingItem"], CSListItem: ["contentHost"],
+  CSWidgetGridViewController: ["isEmpty", "view"], CSProminentTimeView: ["window"], NCNotificationListCell: ["window"], AXSettings: ["+sharedInstance", "reduceMotionEnabled"], CAFilter: ["+filterWithType:", "setName:"], MRDestination: ["+localDestination"],
+  MRNowPlayingControllerConfiguration: ["initWithDestination:", "setRequestPlaybackQueue:"], MRNowPlayingController: ["initWithConfiguration:", "beginLoadingUpdates", "endLoadingUpdates", "response"],
+  MRNowPlayingPlayerResponse: ["playbackQueue"], MRPlaybackQueue: ["contentItemWithOffset:"], MRContentItem: ["metadata"],
+  MRContentItemMetadata: ["title", "trackArtistName", "albumName", "duration", "elapsedTime", "elapsedTimeTimestamp", "playbackRate"],
+};
+
+/** Everything of ASKED that this iOS lacks, at once: otherwise each new attempt would show only the next missing name. */
+function missing() {
+  const has = (kind, method) => method[0] === "+" ? kind.respondsToSelector_(method.slice(1)) : kind.instancesRespondToSelector_(method);
+  return Object.entries(ASKED).flatMap(([name, methods]) => { const kind = cls(name); return kind ? methods.filter(method => !has(kind, method)).map(method => `${name} ${method}`) : [name]; });
+}
+
+/** iOS's controller of the lock screen; null for a moment after a respring. */
+function coverSheet() { const manager = cls("SBLockScreenManager").sharedInstance(); return manager && manager.coverSheetViewController(); }
+
+/** What the lyrics can do without: if iOS refuses it, only that is gone, and the log says so once. */
+const without = new Set();
+function optional(what, part, otherwise) {
+  try { return part(); } catch (error) { if (!without.has(what)) { without.add(what); log(`goes on without ${what}: ${error}`); } return otherwise; }
+}
+
 /**
  * The player on the lock screen: { cell, dark }, or a text that says why there is none. iOS draws it as a Live Activity in a cell of the notification list. None
  * while the large cover is open: that one lies behind the list as the lock screen's "background content".
  */
-const AWAY = "the lock screen is not in view"; let cell = null;
+const AWAY = "the lock screen is not in view"; let cell = null, covered = false;       // covered: by the hooks at the end, for an iOS that cannot be asked
 function findPlayer() {
-  const manager = cls("SBLockScreenManager").sharedInstance(), sheet = manager && manager.coverSheetViewController();
-  if (!sheet || !manager.isLockScreenVisible()) return AWAY;
-  if (sheet.backgroundContentViewController()) return "the large cover is open";
-  const item = sheet.combinedListViewController().supplementaryItemManager().nowPlayingItem(), host = item && item.contentHost(), content = host && host.view();
-  if (!content || !content.window()) return "no player on the lock screen";
+  const sheet = coverSheet();
+  if (!sheet || !optional("the check for the lock screen", () => cls("SBLockScreenManager").sharedInstance().isLockScreenVisible(), true)) return AWAY;
+  if (optional("the check for the large cover", () => sheet.backgroundContentViewController(), covered)) return "the large cover is open";
+  // Each step may be empty for a moment; the log names the one that is.
+  const page = sheet.mainPageContentViewController(), list = page && page.combinedListViewController(), items = list && list.supplementaryItemManager(); if (!items) return "the lock screen has no list yet";
+  const item = items.nowPlayingItem(); if (!item) return "no player on the lock screen";
+  const host = item.contentHost(), content = host && host.view(); if (!content || !content.window()) return "the player is not drawn yet";
   if (!cell || !content.isDescendantOfView_(cell)) {
     const kind = cls("NCNotificationListCell"); cell = content.superview();
     for (let i = 0; cell && !cell.isKindOfClass_(kind); i++) cell = i < 12 ? cell.superview() : null;
@@ -308,8 +337,10 @@ function makeShow() {
       course(layer, "transform.scale", [[t.comes, small], [grows, small], [t.grown, 1, move], [gone + 1, 1]]);
       course(layer, "transform.translation.y", [[t.comes, wait + 8 * k], [t.come, wait, move], [grows, wait], [t.grown, 0, move], [goes, 0], [gone, t.fades ? 0 : -10 * k, out]]);
       if (!t.fades) {
-        const blur = cls("CAFilter").filterWithType_("gaussianBlur"); blur.setName_("blur"); blur.setValue_forKey_(0, "inputRadius"); layer.setFilters_([blur]);
-        course(layer, "filters.blur.inputRadius", [[t.comes, 0], [goes, 0], [gone, 6, out]]);
+        optional("the blur", () => {
+          const blur = cls("CAFilter").filterWithType_("gaussianBlur"); blur.setName_("blur"); blur.setValue_forKey_(0, "inputRadius"); layer.setFilters_([blur]);
+          course(layer, "filters.blur.inputRadius", [[t.comes, 0], [goes, 0], [gone, 6, out]]);
+        });
       }
     }
   }
@@ -327,7 +358,7 @@ function makeShow() {
         stage = cls("UIView").call("new"); reel = cls("UIView").call("new"); whenGone(stage, "removeFromSuperview", 0);
         stage.setUserInteractionEnabled_(false); stage.setAccessibilityElementsHidden_(true); stage.setAccessibilityIdentifier_("LockLyrics"); stage.setAlpha_(0); stage.addSubview_(reel);
       }
-      const still = !!cls("AXSettings").sharedInstance().reduceMotionEnabled(), other = k !== size / 26 || width !== wide || dark !== player.dark || calm !== still || alone !== single;
+      const still = optional("Reduce Motion", () => !!cls("AXSettings").sharedInstance().reduceMotionEnabled(), false), other = k !== size / 26 || width !== wide || dark !== player.dark || calm !== still || alone !== single;
       if (other && visible) { const change = cls("CATransition").animation(); change.setType_("fade"); change.setDuration_(0.3); stage.layer().addAnimation_forKey_(change, "change"); }
       if (other) { clear(); calm = still; alone = single; k = size / 26; width = wide; dark = player.dark; }
       if (!host || !host.isEqual_(player.cell) || !stage.superview()) { host = player.cell; host.addSubview_(stage); }
@@ -391,11 +422,15 @@ const inWindow = view => view.convertRect_toView_(view.bounds(), null);
 /** Where the clock and the widgets beneath it end, in the window. The clock's view ends 29 points below its digits. */
 let clockView = null, searched = 0;
 function topEnd() {
-  const sheet = cls("SBLockScreenManager").sharedInstance().coverSheetViewController(), widgets = sheet.complicationContainerViewController();
-  if (widgets && !widgets.isEmpty() && !sheet.complicationContainerUsesBottomPosition()) { const [, y, , height] = inWindow(widgets.view()); return y + height; }
-  if ((!clockView || !clockView.window()) && Date.now() > searched + 5000) { searched = Date.now(); clockView = views("CSProminentTimeView").find(v => v.window()) || null; }
-  if (!clockView) return 200;
-  const [, y, , height] = inWindow(clockView); return y + height - 29;
+  const end = view => { const [, y, , height] = inWindow(view); return y + height; };
+  const widgets = optional("the place of the widgets", () => {
+    const sheet = coverSheet(), grid = sheet.complicationContainerViewController();
+    return grid && !grid.isEmpty() && !optional("the check for widgets at the bottom", () => sheet.complicationContainerUsesBottomPosition(), false) ? end(grid.view()) : 0;
+  }, 0);
+  return widgets || optional("the place of the clock", () => {
+    if ((!clockView || !clockView.window()) && Date.now() > searched + 5000) { searched = Date.now(); clockView = views("CSProminentTimeView").find(v => v.window()) || null; }
+    return clockView ? end(clockView) - 29 : 0;
+  }, 0) || 200;
 }
 
 const option = (key, usual, low, high) => { const set = pref(key), v = Number(set); return set !== null && Number.isFinite(v) ? Math.min(high, Math.max(low, v)) : usual; };
@@ -405,7 +440,8 @@ const delay = () => option("later", 0, -5, 5);
 function tick() {
   if (!pref("lrclib")) { tell("waiting: \"Get lyrics from lrclib.net\" is off"); return stopAll(); }
   const late = Date.now() - looked > 3000; looked = Date.now();
-  if (cls("SBLockScreenManager").sharedInstance().coverSheetViewController().backlightLuminance() !== 2) { tell("waiting: the display is off or dimmed", true); told = null; return show.remove(); }      // 0: off, 1: dimmed, as always-on
+  const sheet = coverSheet(); if (!sheet) return show.remove();
+  if (optional("the check for the dimmed display", () => sheet.backlightLuminance(), 2) !== 2) { tell("waiting: the display is off or dimmed", true); told = null; return show.remove(); }      // 0: off, 1: dimmed, as always-on
   if (!source) {
     const wishes = cls("MRNowPlayingControllerConfiguration").alloc().initWithDestination_(cls("MRDestination").localDestination()); wishes.setRequestPlaybackQueue_(true);
     source = cls("MRNowPlayingController").alloc().initWithConfiguration_(wishes); whenGone(source, "endLoadingUpdates", 0);
@@ -447,8 +483,9 @@ function stopAll() { finder.forget(); song = told = null; lines = []; if (loadin
 function begin() { if (!ticks) ticks = every(0.5, () => guarded(tick)); guarded(tick); }
 
 // The large cover has no lyrics: they go as it opens, not at the next look, and come back once it has closed.
-hook("CSCoverSheetViewController", "_addBackgroundContentViewControllerForAction:", (self, orig, action) => { guarded(() => { if (show.isVisible()) show.leave(0.15); moving = Date.now() + 600; }); return orig(action); });
-hook("CSCoverSheetViewController", "_removeBackgroundContentViewController", (self, orig) => { moving = Date.now() + 80; after(0.1, () => guarded(tick)); return orig(); });
+hook("CSCoverSheetViewController", "_addBackgroundContentViewControllerForAction:", (self, orig, action) => { covered = true; guarded(() => { if (show.isVisible()) show.leave(0.15); moving = Date.now() + 600; }); return orig(action); });
+hook("CSCoverSheetViewController", "_removeBackgroundContentViewController", (self, orig) => { covered = false; moving = Date.now() + 80; after(0.1, () => guarded(tick)); return orig(); });
+optional("the check for missing names", () => { const names = missing(); log(names.length ? `this iOS lacks: ${names.join(", ")}` : "names of iOS checked, none is missing"); });
 onPrefs(() => guarded(() => { told = null; tick(); }));
 onSwitch(on => { filling = false; if (on) begin(); else { if (ticks) ticks(); ticks = null; guarded(stopAll); } });
 begin();

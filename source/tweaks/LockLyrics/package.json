@@ -1,7 +1,7 @@
 {
   "id": "com.cla33ic.locklyrics",
   "name": "LockLyrics (beta)",
-  "version": "0.9",
+  "version": "0.9.1",
   "author": "cla33ic",
   "section": "Lock Screen",
   "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Not yet tested on an iPhone or with a real music app.",

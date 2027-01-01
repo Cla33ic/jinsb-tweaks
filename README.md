@@ -1,11 +1,12 @@
 # jinsb-tweaks
 
-Two tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon.
+Three tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, and one that shows song lyrics on the lock screen.
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
 | <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background and fits up to eight icons |
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
+| <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics (beta)](#locklyrics-beta) | Shows the current song's lyrics on the lock screen, line by line |
 
 ## Install
 
@@ -70,6 +71,27 @@ Good to know:
 
 LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding the lock, as well as all eleven designs and the "Dynamic Island" option, were tested on an iPhone 16 with iOS 27.2.1. Other iPhones with Face ID should work but haven't been tested.
 
+## LockLyrics (beta)
+
+Shows the current song's lyrics on the lock screen, above the music player: the line being sung and, in smaller text, the next one. They stay in sync when you pause, skip, or jump to another part of the song.
+
+**This is a beta.** So far, LockLyrics has only been tested in the iOS Simulator, with a test player. It hasn't been tested on an iPhone or with a real music app like YouTube Music, Spotify, or Apple Music. It was built for jinsb 2.6.0 and hasn't been tested with older versions.
+
+**You have to turn the lyrics on.** In jinsb, open **Tweaks**, tap **LockLyrics (beta)**, and turn on **Get lyrics from lrclib.net**. Until you do, nothing is sent and no lyrics appear. Once it's on, LockLyrics sends the title, artist, album, and length of each new song to [lrclib.net](https://lrclib.net), a free lyrics database. Like any website, lrclib.net also sees your IP address. The lyrics are only kept in memory and never saved.
+
+- **Text size**: from 20 to 34. The normal size is 26.
+- **Move up**: how far to move the lyrics up from the player, in points.
+- **Show later (seconds)**: how long to delay the lyrics if they're ahead of the song. Negative values show them sooner.
+
+You won't see any lyrics:
+
+- when lrclib.net doesn't have the song, or only has lyrics that aren't synced to the music
+- while the large album cover is open
+- on the dimmed always-on display
+- when there isn't enough room below the clock
+
+**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.locklyrics]`. They don't contain any song titles or lyrics.
+
 ## Build
 
 The tweaks are in `source/`. jinsb reads `public/`, which is built from `source/`, so don't edit `public/` by hand. After a change, bump the version in the tweak's `package.json`. Then, with jinsb checked out next to this repo, run this from the `jinsb-tweaks` root:
@@ -79,6 +101,8 @@ The tweaks are in `source/`. jinsb reads `public/`, which is built from `source/
 ```
 
 ## Credits and license
+
+LockLyrics gets its lyrics from [LRCLIB](https://lrclib.net), a free lyrics database by [tranxuanthang](https://github.com/tranxuanthang/lrclib). This repo contains no lyrics. All lyrics belong to their respective owners.
 
 The eleven LockIcon designs and their animations come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch ([MDausch](https://github.com/MDausch)). The checkra1n design is by ktm0407. LatchKey's readme says it is under the MIT License.
 

@@ -1,0 +1,16 @@
+{
+  "id": "com.cla33ic.locklyrics",
+  "name": "LockLyrics (beta)",
+  "version": "0.9",
+  "author": "cla33ic",
+  "section": "Lock Screen",
+  "description": "Beta: shows the current song's lyrics on the lock screen, line by line, in time with the music. Not yet tested on an iPhone or with a real music app.",
+  "prefs": [
+    { "key": "lrclib", "title": "Get lyrics from lrclib.net", "kind": "switch", "default": false },
+    { "kind": "note", "title": "Nothing is sent until you turn this on. Then, for each new song, its title, artist, album, and length go to lrclib.net, a free lyrics database. Like any website, it also sees your IP address. The lyrics are never saved." },
+    { "key": "size", "title": "Text size", "kind": "slider", "default": 26, "min": 20, "max": 34, "step": 1 },
+    { "key": "height", "title": "Move up", "kind": "slider", "default": 0, "min": 0, "max": 200, "step": 5 },
+    { "key": "later", "title": "Show later (seconds)", "kind": "slider", "default": 0, "min": -5, "max": 5, "step": 0.1 },
+    { "kind": "note", "title": "If the lyrics are ahead of the song, show them later; negative values show them sooner. Lyrics don't appear while the large album cover is open, on the dimmed always-on display, when there isn't enough room below the clock, or when lrclib.net has no synced lyrics for the song." }
+  ]
+}

@@ -1,4 +1,5 @@
-// DockPlus - the dock of a normal iPhone (SBDockView) without its background, and with room for up to eight icons.
+// DockPlus - the dock of a normal iPhone (SBDockView) without its background, and with room for up to eight icons. It can also
+// hide the names of apps, folders, and widgets.
 //
 // Background: the glass is on SBDockView's background view, and the icons are inside that view, so the view must stay.
 // SpringBoard puts the glass back when an app opens or closes (setContentVisibility: -> _applyGlass) and after a
@@ -8,6 +9,9 @@
 // SpringBoard can make the icons smaller until they fit, but has that switched off for this dock. iOS starts with a dock
 // for four and moves the others to the home screen, so the dock is remembered in SpringBoard's defaults and completed
 // when the tweak starts or is switched on.
+//
+// Names: each time iOS sets up an icon's name, it asks the icon manager whether to show it. "No" hides it the way iOS hides
+// the names of large icons: nothing moves, and VoiceOver still reads it. The hook is only made once a name is to be hidden.
 const STOCK = 4, MOST = 8, STORE = "com.cla33ic.dockplus.dock";
 const defaults = cls("NSUserDefaults").standardUserDefaults();
 // SpringBoard is asked for the dock and its list; views() would walk through all of its views.
@@ -37,9 +41,38 @@ function applyBackground() {                            // without a dock, the t
 hook("SBDockView", "_applyGlass", (self, orig) => { if (!hidden()) orig(); });
 hook("SBDockView", "_updateBackgroundUserInterfaceStyle", (self, orig) => { orig(); if (hidden()) removeGlass(self); });
 
+// ---------------- names ----------------
+const SHOWN = "iconViewDisplaysLabel:", AGAIN = "updateIconViewAccessoryVisibility";        // AGAIN: every icon asks once more
+const PLACES = ["SBIconLocationRoot", "SBIconLocationRootWithWidgets", "SBIconLocationFolder"];   // not the App Library or Spotlight
+const NAMES = ["appNames", "folderNames", "widgetNames"];
+let hiding = [];                                        // the names that are hidden now
+let hooked = null;                                      // null: not tried yet; false: not possible on this iOS
+function hookNames() {
+  if (![SHOWN, AGAIN].every(name => manager.respondsToSelector_(name))) return false;
+  return hook("SBHIconManager", SHOWN, (self, orig, view) => {
+    if (hiding.length && PLACES.includes(view.location())) {
+      const icon = view.icon();
+      if (hiding.includes(icon.isFolderIcon() ? "folderNames" : icon.isWidgetIcon() ? "widgetNames" : "appNames")) return false;
+    }
+    return orig();
+  });
+}
+function applyNames() {
+  const wanted = NAMES.filter(key => on && pref(key));
+  if (String(wanted) === String(hiding)) return;
+  hiding = wanted;
+  if (hooked === null) {
+    try { hooked = hookNames(); } catch (e) { hooked = false; }           // the dock must work without this hook
+    if (hooked) whenGone(manager, AGAIN, 0);
+    else log("names can't be hidden on this version of iOS");
+  }
+  if (hooked) manager.call(AGAIN);
+}
+
 // ---------------- after a pause of jinsb ----------------
 // When jinsb does not answer for four seconds, SpringBoard runs without the hooks and sends the whenGone messages: the
-// glass is back, and icons may have moved unnoticed. One of these messages leaves a mark on an object nothing else uses.
+// glass and the names are back, and icons may have moved unnoticed. One of these messages leaves a mark on an object
+// nothing else uses.
 const mark = cls("SBIconListGridLayoutConfiguration").call("new");
 mark.setNumberOfPortraitColumns_(0);
 whenGone(mark, "setNumberOfPortraitColumns:", 1);
@@ -176,6 +209,7 @@ hook("SBHIconManager", "iconDragManagerIconDraggingDidChange:", (self, orig) => 
 let change = 0;
 onPrefs(() => {
   applyBackground();
+  applyNames();
   const mine = ++change;
   sliding = true;
   settled = false;
@@ -189,11 +223,13 @@ onSwitch(state => {
   on = state;
   missing = null; tries = TRIES; waiting = sliding = false;
   applyBackground();
+  applyNames();
   applyIcons();
 });
 every(5, () => {
-  if (paused()) applied = settled = false;
+  if (paused()) { applied = settled = false; hiding = []; }
   applyBackground();
+  applyNames();
   if (missing && missing.length && --tries <= 0) missing = [];
   if (!settled) return applyIcons();
   if (room() === STOCK || dragging()) return;
@@ -202,4 +238,5 @@ every(5, () => {
 });
 
 applyBackground();
+applyNames();
 applyIcons();

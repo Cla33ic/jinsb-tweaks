@@ -16,13 +16,13 @@
   {
    "id": "com.cla33ic.dockplus",
    "name": "DockPlus",
-   "version": "1.0.1",
+   "version": "1.1",
    "author": "cla33ic",
-   "description": "Hides the dock's background and fits up to eight icons, which shrink to make room. Not for iPad or iPhone Duo.",
+   "description": "Hides the dock's background and fits up to eight icons, which shrink to make room. Can also hide the names of apps, folders, and widgets on the home screen. Not for iPad or iPhone Duo.",
    "section": "Dock",
    "only": "bar",
-   "file": "packages/com.cla33ic.dockplus-1.0.1.json",
-   "sha256": "3040346582e01d6514bc5357192fedecfa5bb63e1971b1134311b8b27cd73dc0",
+   "file": "packages/com.cla33ic.dockplus-1.1.json",
+   "sha256": "a947b37850dae90def1c1925b376805adaedbe849ee1227916a466d965ea4ffa",
    "icon": "icons/com.cla33ic.dockplus.png"
   },
   {

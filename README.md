@@ -4,7 +4,7 @@ Four tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: 
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
-| <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background and fits up to eight icons |
+| <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background, fits up to eight icons, and can hide app, folder, and widget names |
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
 | <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics](#locklyrics) | Shows the current song's lyrics on the lock screen, line by line |
 | <img src="docs/camerabutton-icon.png" width="48" alt=""> | [CameraButton](#camerabutton) | Lets you choose what happens when you press Camera Control once or twice |
@@ -34,14 +34,22 @@ Apple's normal dock, then DockPlus with four, six, and eight icons, in the iOS S
 
 - **Hide the dock background**: the icons sit right on the wallpaper.
 - **Icons in the dock**: how many fit, from 4 (the normal dock) to 8. With more than four, the icons get smaller. With eight, they are half the usual size.
+- **Hide app names**: hides the names under apps and saved websites (web clips), on the home screen and inside folders. The App Library still shows names.
+- **Hide folder names**: hides the names under folders on the home screen. When you open a folder, you still see its name at the top and can change it.
+- **Hide widget names**: hides the names under widgets and widget stacks on the home screen. The widgets themselves stay the same.
+
+All three name settings are off by default. Nothing moves when you turn them on; only the text disappears.
 
 Good to know:
 
 - Icons that no longer fit move to the first home screen page with room. If every page is full, they stay in the dock.
 - When you turn the tweak off or restart your iPhone, the icons in spots 5 to 8 move to the home screen too, because only four fit without the tweak. They return to the dock once the tweak is running again. Icons that moved because you chose a lower number stay on the home screen.
-- **To keep DockPlus working after you quit jinsb, you need jinsb 2.4.0 or later**, with "Stay without jinsb" turned on in jinsb's settings (it's on by default). DockPlus then keeps working until you respring or restart your iPhone. With an older version of jinsb, or with that setting off, DockPlus stops when jinsb is no longer running: the dock's background comes back, but the icons stay where they are until you turn the tweak off or restart your iPhone.
+- **To keep DockPlus working after you quit jinsb, you need jinsb 2.4.0 or later**, with "Stay without jinsb" turned on in jinsb's settings (it's on by default). DockPlus then keeps working until you respring or restart your iPhone. With an older version of jinsb, or with that setting off, DockPlus stops when jinsb is no longer running: the dock's background and any hidden names come back, but the icons stay where they are until you turn the tweak off or restart your iPhone.
 - DockPlus keeps folders in the first four spots, because iOS would break up a folder in spots 5 to 8 on restart. A fifth folder moves to the home screen.
 - DockPlus doesn't move anything while you're arranging icons. It waits until you're done.
+- With app names hidden, you also won't see the blue dot next to a new app's name, or text like "Waiting…" under an app that's downloading. You'll still see the progress ring on the icon.
+- Widgets in Today View, to the left of the first home screen page, keep their names.
+- VoiceOver still reads hidden names.
 - Atria, which comes with jinsb, also changes the dock's layout and background. Don't use both for the dock.
 
 Tested on an iPhone 16 with iOS 27.2.1. Other iPhones should work but haven't been tested. DockPlus isn't made for iPad or iPhone Duo.

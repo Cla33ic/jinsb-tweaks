@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+<defs>
+<linearGradient id="ground" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="180"><stop offset="0" stop-color="#173A58"/><stop offset="1" stop-color="#153653"/></linearGradient>
+<linearGradient id="deep" gradientUnits="userSpaceOnUse" x1="180" y1="118" x2="40" y2="335"><stop offset="0" stop-color="#2C5F8A"/><stop offset="1" stop-color="#265479"/></linearGradient>
+<linearGradient id="sheet" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="230"><stop offset="0" stop-color="#316791"/><stop offset="1" stop-color="#39709A"/></linearGradient>
+<clipPath id="screen"><path d="M-10 -10H141.5625V103.125A38.4375 38.4375 0 0 1 103.125 141.5625H-10Z"/></clipPath>
+<clipPath id="deepside"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6V400H260V80Z"/></clipPath>
+<clipPath id="sheetside"><path d="M-36 0H210V80L180 118C150 156 104 214 0 236L-36 243.6Z"/></clipPath>
+<filter id="blur" filterUnits="userSpaceOnUse" x="-80" y="-60" width="380" height="520" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<path fill="url(#ground)" d="M0 0H180V180H0Z"/>
+<g clip-path="url(#screen)"><g transform="translate(0 -200)">
+<path fill="url(#deep)" d="M-36 0H260V400H-36Z"/>
+<g clip-path="url(#deepside)"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#0E2A42" stroke-opacity="0.28" stroke-width="16" filter="url(#blur)"/></g>
+<path fill="url(#sheet)" d="M-36 0H210V80L180 118C150 156 104 214 0 236L-36 243.6Z"/>
+<g clip-path="url(#sheetside)"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#A9CBE2" stroke-opacity="0.28" stroke-width="12" filter="url(#blur)"/></g>
+<path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#DCEBF5" stroke-opacity=".7" stroke-width="1.5"/>
+</g></g>
+<path fill="#7CA2C0" d="M159.375 -10V103.125A56.25 56.25 0 0 1 103.125 159.375H-10V123.75H103.125A20.625 20.625 0 0 0 123.75 103.125V-10Z"/>
+<rect x="131.25" y="30" width="20.625" height="82.5" rx="10.3125" fill="#FFF"/>
+</svg>

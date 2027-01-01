@@ -4,13 +4,14 @@
  "packages": [
   {
    "id": "com.cla33ic.camerabutton",
-   "name": "CameraButton (alpha)",
-   "version": "0.1",
+   "name": "CameraButton",
+   "version": "1.0",
    "author": "cla33ic",
-   "description": "Alpha: choose what one press and two presses of Camera Control do, such as turning on the flashlight, opening an app, or running a shortcut. Only for iPhones with Camera Control. Not yet tested on an iPhone.",
+   "description": "Choose what happens when you press Camera Control once or twice, such as turning on the flashlight, opening an app, or running a shortcut. Only for iPhones with Camera Control.",
    "section": "Buttons",
-   "file": "packages/com.cla33ic.camerabutton-0.1.json",
-   "sha256": "db7b0d7a3678383c2102ca46ada58692f4984cf7014f361d2f08f559d3b18b29"
+   "file": "packages/com.cla33ic.camerabutton-1.0.json",
+   "sha256": "897c6f2dc79f9a5aaf61bd26fc8d60825d8e3349aeb9a293fdd1901bd1ffae56",
+   "icon": "icons/com.cla33ic.camerabutton.png"
   },
   {
    "id": "com.cla33ic.dockplus",

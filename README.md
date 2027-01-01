@@ -1,12 +1,13 @@
 # jinsb-tweaks
 
-Three tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, and one that shows song lyrics on the lock screen.
+Four tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, one that shows song lyrics on the lock screen, and one for the Camera Control button.
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
 | <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background and fits up to eight icons |
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
 | <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics (beta)](#locklyrics-beta) | Shows the current song's lyrics on the lock screen, line by line |
+| | [CameraButton (alpha)](#camerabutton-alpha) | Lets you choose what one press and two presses of Camera Control do |
 
 ## Install
 
@@ -94,6 +95,31 @@ You won't see any lyrics:
 - when there isn't enough room below the clock
 
 **Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.locklyrics]`. They don't contain any song titles or lyrics.
+
+## CameraButton (alpha)
+
+Lets you choose what Camera Control does: one action for one press, and another for two. By default, one press opens the camera and two presses turn the flashlight on or off.
+
+**This is an alpha, and it hasn't been tested on an iPhone yet.** So far, it has only been tested with a simulated button on a Mac, because the iOS Simulator doesn't have Camera Control. It was built for jinsb 2.6.0 and iOS 27.0.1 to 27.2.1, and only works on iPhones with Camera Control. If the button misbehaves, turn the tweak off in jinsb under **Tweaks**, or restart your iPhone. A restart puts the button back to normal.
+
+- **One press** and **Two presses**: Camera, Nothing, Flashlight, Silent mode, Screenshot, Lock, Play/Pause, App, or Shortcut.
+- **App or shortcut for one press** and **App or shortcut for two presses**: the name of the app as you see it on the Home Screen, or the exact name of the shortcut. An app's bundle identifier works too.
+- **Wait for a second press (seconds)**: how long the tweak waits for a second press after the first, from 0.2 to 1 second. If you set two presses to "Nothing," it doesn't wait.
+
+These stay the way they are in iOS:
+
+- pressing and holding, light presses, and swipes
+- the button in the Camera app and in other apps that use it to take pictures
+- every press while the screen is off, while your iPhone is covered (in a pocket, for example), or while Game Mode is on
+
+Good to know:
+
+- "Camera" opens the app you chose in iOS Settings under Camera Control. With the default settings, it opens about 0.3 seconds later than without the tweak, because the tweak waits for a second press. If you set one press to "Camera" and two presses to "Nothing," iOS opens the camera directly, without waiting.
+- On the lock screen, every action works except "App" and, in some cases, "Shortcut": iOS decides whether a shortcut runs there. None of the actions unlock your iPhone.
+- Shortcuts run in the background, without opening the Shortcuts app. CameraButton can't tell whether iOS found your shortcut. If nothing happens, check its name.
+- If something goes wrong inside the tweak, it gives the button back to iOS until you turn the tweak off and on again.
+
+**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.camerabutton]`. They show each press and the chosen action, but not the names of your apps or shortcuts.
 
 ## Build
 

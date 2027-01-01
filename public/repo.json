@@ -3,6 +3,16 @@
  "description": "Tweaks for the iPhone dock and lock screen.",
  "packages": [
   {
+   "id": "com.cla33ic.camerabutton",
+   "name": "CameraButton (alpha)",
+   "version": "0.1",
+   "author": "cla33ic",
+   "description": "Alpha: choose what one press and two presses of Camera Control do, such as turning on the flashlight, opening an app, or running a shortcut. Only for iPhones with Camera Control. Not yet tested on an iPhone.",
+   "section": "Buttons",
+   "file": "packages/com.cla33ic.camerabutton-0.1.json",
+   "sha256": "db7b0d7a3678383c2102ca46ada58692f4984cf7014f361d2f08f559d3b18b29"
+  },
+  {
    "id": "com.cla33ic.dockplus",
    "name": "DockPlus",
    "version": "1.0.1",

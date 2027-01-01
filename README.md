@@ -84,7 +84,7 @@ LockIcon needs an iPhone with Face ID. Moving, resizing, recoloring, and hiding 
 
 Shows the current song's lyrics on the lock screen, above the music player: the line being sung and, in smaller text, the next one. They stay in sync when you pause, skip, or jump to another part of the song.
 
-The lyrics and **Keep the screen on** were tested on an iPhone 16 with iOS 27.2.1, playing music in Spotify. **Crossfade** and the search for songs with a slightly different length have only been tested on a Mac, not on an iPhone. Other iPhones and other music apps, like YouTube Music and Apple Music, may work but haven't been tested. LockLyrics was built for jinsb 2.6.0 and hasn't been tested with older versions.
+The lyrics and **Keep the screen on** were tested on an iPhone 16 with iOS 27.2.1, playing music in Spotify. **Crossfade** and the search for songs with a slightly different length have only been tested on a Mac, not on an iPhone. In a screen recording a user sent from an iPhone 14 Pro with iOS 27.0.1, lyrics also appeared with Apple Music. Other iPhones and music apps, like YouTube Music, may work but haven't been tested. LockLyrics was built for jinsb 2.6.0 and hasn't been tested with older versions.
 
 **You have to turn the lyrics on.** In jinsb, open **Tweaks**, tap **LockLyrics**, and turn on **Get lyrics from lrclib.net**. Until you do, nothing is sent and no lyrics appear. Once it's on, LockLyrics sends the title, artist, album, and length of each new song, podcast, or video to [lrclib.net](https://lrclib.net), a free lyrics database. Like any website, lrclib.net also sees your IP address. The lyrics are only kept in memory and never saved.
 
@@ -104,9 +104,11 @@ You won't see any lyrics:
 - on the dimmed always-on display
 - when there isn't enough room below the clock
 
+If another tweak hides Apple's clock and shows its own, LockLyrics goes by what you can actually see, so the hidden clock doesn't take up room. This only works if the other tweak puts its clock in the same part of the lock screen as Apple's. Otherwise, the lyrics may cover it. It has only been tested on a Mac, with a simple imitation, not a real tweak.
+
 VoiceOver doesn't read the lyrics, and their size doesn't follow the text size you set in iOS.
 
-**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.locklyrics]`. They don't contain any song titles or lyrics.
+**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from the log in the **jinsb** tab that start with `[JS com.cla33ic.locklyrics]`. They don't contain any song titles or lyrics.
 
 ## CameraButton
 
@@ -133,7 +135,7 @@ Good to know:
 - Shortcuts run in the background, without opening the Shortcuts app. CameraButton can't tell whether iOS found your shortcut. If nothing happens, check its name or choose it from the list again.
 - If CameraButton runs into an error, it hands the button back to iOS until you turn the tweak off and on again.
 
-**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from jinsb's **Log** tab that start with `[JS com.cla33ic.camerabutton]`. They show each press and the chosen action, but not the names of your apps or shortcuts.
+**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from the log in the **jinsb** tab that start with `[JS com.cla33ic.camerabutton]`. They show each press and the chosen action, but not the names of your apps or shortcuts.
 
 ## Build
 

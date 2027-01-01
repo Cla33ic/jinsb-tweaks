@@ -236,7 +236,7 @@ function later(seconds, run) { let on = true; after(seconds, () => { if (on) run
  */
 function load(url, done) {
   const settings = cls("NSURLSessionConfiguration").ephemeralSessionConfiguration(), cache = cls("NSURLCache").alloc().initWithMemoryCapacity_diskCapacity_directoryURL_(4 << 20, 0, null);
-  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/1.0 (jinsb tweak)" });
+  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/1.0.1 (jinsb tweak)" });
   settings.setTimeoutIntervalForResource_(15); settings.setURLCache_(cache);
   const session = cls("NSURLSession").sessionWithConfiguration_(settings), request = cls("NSURLRequest").requestWithURL_(cls("NSURL").URLWithString_(url));
   const task = session.dataTaskWithRequest_(request);
@@ -350,7 +350,7 @@ const ASKED = {
   CSCoverSheetViewController: ["mainPageContentViewController", "backgroundContentViewController", "backlightLuminance", "complicationContainerViewController", "complicationContainerUsesBottomPosition",
     "_addBackgroundContentViewControllerForAction:", "_removeBackgroundContentViewController"],
   CSMainPageContentViewController: ["combinedListViewController"], CSCombinedListViewController: ["supplementaryItemManager"], CSListItemManager: ["nowPlayingItem"], CSListItem: ["contentHost"],
-  CSWidgetGridViewController: ["isEmpty", "view"], CSProminentTimeView: ["window"], NCNotificationListCell: ["window"], AXSettings: ["+sharedInstance", "reduceMotionEnabled"], CAFilter: ["+filterWithType:", "setName:"], MRDestination: ["+localDestination"],
+  CSWidgetGridViewController: ["isEmpty", "view"], CSProminentTimeView: ["window"], SBFLockScreenDateView: ["customSubtitleView", "inlineComplicationView"], NCNotificationListCell: ["window"], AXSettings: ["+sharedInstance", "reduceMotionEnabled"], CAFilter: ["+filterWithType:", "setName:"], MRDestination: ["+localDestination"],
   MRNowPlayingControllerConfiguration: ["initWithDestination:", "setRequestPlaybackQueue:"], MRNowPlayingController: ["initWithConfiguration:", "beginLoadingUpdates", "endLoadingUpdates", "response"],
   MRNowPlayingPlayerResponse: ["playbackQueue"], MRPlaybackQueue: ["contentItemWithOffset:"], MRContentItem: ["metadata"],
   MRContentItemMetadata: ["title", "trackArtistName", "albumName", "duration", "elapsedTime", "elapsedTimeTimestamp", "playbackRate"],
@@ -608,18 +608,53 @@ function guarded(part) { try { part(); } catch (error) { soon = false; if (compl
 
 const inWindow = view => view.convertRect_toView_(view.bounds(), null);
 
-/** Where the clock and the widgets beneath it end, in the window. The clock's view ends 29 points below its digits. */
+/** A view and every view around it, up to its window. */
+function withAround(view) { const all = []; for (let v = view; v; v = v.superview()) all.push(v); return all; }
+
+const isHidden = around => around.some(view => view.isHidden()), isFaded = around => around.some(view => view.alpha() < 0.05);
+
+/**
+ * Where the texts, pictures and colored areas in a view end, in the window; an empty frame around them does not count, nor does what begins below
+ * the player's top. A picture or an area that reaches past it is an effect for the whole screen, no clock.
+ */
+function visibleEnd(view, top, left = { views: 60 }) {
+  if (left.views-- <= 0 || view.isHidden() || view.alpha() < 0.05) return 0;
+  const parts = view.subviews(), [, y, , height] = inWindow(view); let end = 0;
+  if (view.isKindOfClass_(cls("UILabel"))) { if (view.text() && y < top) end = y + (height + Math.min(height, view.sizeThatFits_([view.bounds()[2], 10000])[1])) / 2; }      // a label's text stands in its middle
+  else {
+    const layer = view.layer(), drawn = layer.sublayers(), color = view.backgroundColor();
+    if (layer.contents() || (drawn ? drawn.length : 0) > parts.length || color && color.alphaComponent() > 0.05) end = y + height <= top ? y + height : 0;
+  }
+  return parts.reduce((lowest, part) => Math.max(lowest, visibleEnd(part, top, left)), end);
+}
+
+/**
+ * Where the clock and the widgets beneath it end, in the window: { end, by, skipped }, the last two in words for the log. The clock's view ends 29 points below
+ * its digits. What another tweak has hidden takes no room, but what it shows in its place does. iOS itself hides nothing there: it fades
+ * the clock while notifications pass over it, and that room stays the clock's.
+ */
 let clockView = null, searched = 0;
-function topEnd() {
-  const end = view => { const [, y, , height] = inWindow(view); return y + height; };
-  const widgets = optional("the place of the widgets", () => {
-    const sheet = coverSheet(), grid = sheet.complicationContainerViewController();
-    return grid && !grid.isEmpty() && !optional("the check for widgets at the bottom", () => sheet.complicationContainerUsesBottomPosition(), false) ? end(grid.view()) : 0;
-  }, 0);
-  return widgets || optional("the place of the clock", () => {
+function topEnd(top) {
+  const skipped = [], ends = [];
+  optional("the place of the widgets", () => {
+    const sheet = coverSheet(), grid = sheet.complicationContainerViewController(); if (!grid || grid.isEmpty() || optional("the check for widgets at the bottom", () => sheet.complicationContainerUsesBottomPosition(), false)) return;
+    const view = grid.view(), [, y, , height] = inWindow(view);
+    if (y >= top) skipped.push("widgets below the top of the player"); else if (isHidden(withAround(view))) skipped.push("hidden widgets"); else ends.push([y + height, "based on the widgets"]);
+  });
+  optional("the place of the clock", () => {
     if ((!clockView || !clockView.window()) && Date.now() > searched + 5000) { searched = Date.now(); clockView = views("CSProminentTimeView").find(v => v.window()) || null; }
-    return clockView ? end(clockView) - 29 : 0;
-  }, 0) || 200;
+    if (!clockView) return;
+    // Other tweaks add their clock to the view that holds iOS's own. What else is in there can be iOS's too: a subtitle or a widget beside the date.
+    const around = withAround(clockView), [, y, , height] = inWindow(clockView), other = optional("the check for another tweak's clock", () => {
+      const kind = cls("SBFLockScreenDateView"), place = kind && around.find(view => view.isKindOfClass_(kind)); if (!place || isHidden(withAround(place))) return 0;
+      const own = [clockView, place.customSubtitleView(), place.inlineComplicationView()].filter(Boolean);
+      return place.subviews().filter(view => !own.some(part => part.isDescendantOfView_(view))).reduce((lowest, view) => Math.max(lowest, visibleEnd(view, top)), 0);
+    }, 0);
+    if (other) ends.push([other, "based on another tweak's view"]);
+    if (isHidden(around) || other && isFaded(around)) skipped.push("a hidden clock"); else ends.push([y + height - 29, "based on the clock"]);
+  });
+  const [end, by] = ends.filter(([end]) => end).sort(([a], [b]) => b - a)[0] || [200, "nothing found; based on the clock's usual position"];
+  return { end, by, skipped };
 }
 
 const option = (key, usual, low, high) => { const set = pref(key), v = Number(set); return set !== null && Number.isFinite(v) ? Math.min(high, Math.max(low, v)) : usual; };
@@ -653,13 +688,13 @@ function tick() {
   if (!asked) { asked = soon = true; answered = false; finder.want(song); return; }
   if (!lines.length) { soon = !answered; if (!answered) finder.want(song); return tell("waiting: no lyrics yet, or none for this song"); }
   // iOS moves the player up for notifications. The lyrics give way at once, but come back only when two looks, not too close and not too far apart, have found everything in the same place.
-  const top = inWindow(player.cell)[1], clockEnd = topEnd(), age = looked - place.at, rests = age >= 120 && age < 1500 && Math.abs(place.top - top) < 1 && Math.abs(place.clockEnd - clockEnd) < 1;
+  const top = inWindow(player.cell)[1], { end: clockEnd, ...how } = topEnd(top), age = looked - place.at, rests = age >= 120 && age < 1500 && Math.abs(place.top - top) < 1 && Math.abs(place.clockEnd - clockEnd) < 1;
   if (age >= 120 || age < 0) place = { top, clockEnd, at: looked };           // below 0: the phone's clock was set back
   soon = true;
   const up = upTime(); if (up < ready || up < moving) return;
   const size = option("size", 26, 20, 34), space = top - clockEnd - 24 - LOOK.need * size / 26;
   if (space < (alone ? 12 : 0)) alone = true; else if (rests) alone = false;      // too little room for two lines; 12: it does not change to and fro
-  const room = space + (alone ? (LOOK.sung - LOOK.alone) * size / 26 : 0); if (room < 0) { soon = false; tellRoom("waiting: too little room below the clock", top, clockEnd); return show.hide(0.15); }
+  const room = space + (alone ? (LOOK.sung - LOOK.alone) * size / 26 : 0); if (room < 0) { soon = false; tellRoom("waiting: too little room below the clock", top, clockEnd, how); return show.hide(0.15); }
   if (!show.isVisible() && !rests) return;
   if (!laid) { show.setLines(lines); laid = true; }
   // A pause is noticed up to half a second late: that is no jump.
@@ -668,13 +703,13 @@ function tick() {
   const fresh = show.attach(player, size, Math.min(room, option("height", 0, 0, 200)), alone);
   if (fresh || !told || jumped || told.rate !== song.rate) { show.setClock(sung, song.rate); told = { elapsed: at, since: up, rate: song.rate, length: song.length }; }
   if (!filling) { filling = true; after(0.02, fill); }
-  show.show(0.3); tellRoom(`lyrics shown${alone ? ", one line only" : ""}, music ${song.rate ? "playing" : "paused"}`, top, clockEnd);
+  show.show(0.3); tellRoom(`lyrics shown${alone ? ", one line only" : ""}, music ${song.rate ? "playing" : "paused"}`, top, clockEnd, how);
   if (!placed) { placed = true; after(1, () => optional("the log of the place", () => tellPlace(player.cell, room))); }      // once the lines have faded in
 }
 
 /** tell(), followed by where the player and the clock are, as the room for the lyrics depends on them: that at most 40 times, for the log's sake. */
 let roomsTold = 0;
-function tellRoom(now, top, clockEnd) { if (tell(now) && roomsTold++ < 40) log(`the player begins at ${Math.round(top)}, clock and widgets end at ${Math.round(clockEnd)}`); }
+function tellRoom(now, top, clockEnd, { by, skipped }) { if (tell(now) && roomsTold++ < 40) log(`the player begins at ${Math.round(top)}, the clock and widgets end at ${Math.round(clockEnd)} (${by}${skipped.length ? `; ignored: ${skipped.join(", ")}` : ""})`); }
 
 /** Which of its details iOS has of a new song. */
 function tellSong(now) {

@@ -1,7 +1,7 @@
 {
   "id": "com.cla33ic.locklyrics",
   "name": "LockLyrics",
-  "version": "1.0",
+  "version": "1.0.1",
   "author": "cla33ic",
   "section": "Lock Screen",
   "description": "Shows the current song's lyrics on the lock screen, line by line, in time with the music.",

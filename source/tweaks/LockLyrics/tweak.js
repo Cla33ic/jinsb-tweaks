@@ -238,7 +238,7 @@ function later(seconds, run) { let on = true; after(seconds, () => { if (on) run
  */
 function load(url, done) {
   const settings = cls("NSURLSessionConfiguration").ephemeralSessionConfiguration(), cache = cls("NSURLCache").alloc().initWithMemoryCapacity_diskCapacity_directoryURL_(4 << 20, 0, null);
-  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/1.1 (jinsb tweak)" });
+  settings.setHTTPAdditionalHeaders_({ "User-Agent": "LockLyrics/1.2 (jinsb tweak)" });
   settings.setTimeoutIntervalForResource_(15); settings.setURLCache_(cache);
   const session = cls("NSURLSession").sessionWithConfiguration_(settings), request = cls("NSURLRequest").requestWithURL_(cls("NSURL").URLWithString_(url));
   const task = session.dataTaskWithRequest_(request);
@@ -301,6 +301,9 @@ function placeIn(song, moment) {
 const LOOK = { sung: 86, waits: 52, alone: 30, need: 165, small: 0.692, sizes: [[26, 32, 2], [22, 27, 3], [19, 23, 4]], lead: 0.24, move: 0.52, left: 14, tall: 260 };
 const BASE = 1000;                                       // second 0 of the song on the lines' own clock: 0 itself means "now" to Core Animation
 const RIGHT_TO_LEFT = /^[^\p{L}]*[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}]/u;
+
+/** Where a text stands and grows from: 0 is the left edge, 0.5 the middle, 1 the right edge. With "Left", a right-to-left text keeps its own side. */
+const sideOf = (align, rtl) => (align === "Center" ? 0.5 : align === "Right" || rtl ? 1 : 0);
 
 /** A text in pieces between which a row may end. Japanese, Chinese and Thai have no spaces: there it is between words. */
 function piecesOf(text) {
@@ -408,8 +411,8 @@ const fonts = new Map(), widths = new Map(), MOVE = [0.32, 0.72, 0, 1], EVEN = [
 function systemFont(size, weight = 0.4) { const key = `${size} ${weight}`; if (!fonts.has(key)) { if (fonts.size > 20) fonts.clear(); fonts.set(key, cls("UIFont").systemFontOfSize_weight_(size, weight)); } return fonts.get(key); }
 const easing = (a, b, c, d) => cls("CAMediaTimingFunction").functionWithControlPoints____(a, b, c, d), styled = (text, size, weight) => cls("NSAttributedString").alloc().initWithString_attributes_(text, { NSFont: systemFont(size, weight) });
 const inkOf = string => string.boundingRectWithSize_options_context_([10000, 1000], 8, null)[0];       // 8: the ink itself, without the space before the first letter
-function rowLabel(row, font, color, rtl, frame) {
-  const label = cls("UILabel").call("new"); label.setFont_(font); label.setText_(row); label.setTextColor_(color); label.setTextAlignment_(rtl ? 2 : 0);
+function rowLabel(row, font, color, side, frame) {
+  const label = cls("UILabel").call("new"); label.setFont_(font); label.setText_(row); label.setTextColor_(color); label.setTextAlignment_(2 * side);
   label.setAdjustsFontSizeToFitWidth_(true); label.setMinimumScaleFactor_(0.5); label.setFrame_(frame); return label;
 }
 const isCalm = () => optional("Reduce Motion", () => !!cls("AXSettings").sharedInstance().reduceMotionEnabled(), false);
@@ -419,7 +422,7 @@ function widthOf(text) { let w = widths.get(text); if (w === undefined) { if (wi
 /** The lines above the player. Every line is given to iOS with its whole course in time, so while the song runs it ends by itself, whatever becomes of this script. */
 function makeShow() {
   const out = easing(0, 0, 0.58, 1), move = easing(...MOVE), even = easing(...EVEN), shown = new Map();
-  let stage = null, reel = null, host = null, times = [], width = 0, k = 1, lift = 0, dark = null, calm = false, alone = false, visible = false;
+  let stage = null, reel = null, host = null, times = [], width = 0, k = 1, lift = 0, dark = null, calm = false, alone = false, align = null, visible = false;
 
   const color = () => cls("UIColor").colorWithRed_green_blue_alpha_(...(dark ? [1, 1, 1] : [54 / 255, 70 / 255, 77 / 255]), 1);
 
@@ -432,18 +435,18 @@ function makeShow() {
 
   /** The rows of a line with everything that must be measured: half the work of a line, done in a turn of its own. */
   function measured(text) {
-    const { size, gap, rows } = layOut(text, widthOf, (width - 2 * LOOK.left - 1) / k), rtl = RIGHT_TO_LEFT.test(text);
-    return { size, gap, rtl, rows: rows.map(row => ({ row, wide: Math.min(width - 2 * LOOK.left, widthOf(row) * size * k + 4),
-      ink: rtl ? 0 : inkOf(styled(row, size * k)) })) };
+    const { size, gap, rows } = layOut(text, widthOf, (width - 2 * LOOK.left - 1) / k), rtl = RIGHT_TO_LEFT.test(text), side = sideOf(align, rtl);
+    return { size, gap, rtl, side, rows: rows.map(row => ({ row, wide: Math.min(width - 2 * LOOK.left, widthOf(row) * size * k + 4),
+      ink: side ? 0 : inkOf(styled(row, size * k)) })) };
   }
 
   function put(number) {
-    const t = times[number], { size, gap, rows, rtl } = t.measured, tall = LOOK.tall * k, high = (rtl && size === 26 ? 36 : gap) * k;
-    const font = systemFont(size * k), first = tall - LOOK.sung * k - (rows.length - 1) * high, line = cls("UIView").call("new"), x = rtl ? width - LOOK.left : LOOK.left;
+    const t = times[number], { size, gap, rows, rtl, side } = t.measured, tall = LOOK.tall * k, high = (rtl && size === 26 ? 36 : gap) * k;
+    const font = systemFont(size * k), first = tall - LOOK.sung * k - (rows.length - 1) * high, line = cls("UIView").call("new"), x = LOOK.left + side * (width - 2 * LOOK.left);
     // The line turns and grows around the place where its first row begins; the rows hang on it.
     line.setFrame_([x, first, 0, 0]); line.setAlpha_(0);
     rows.forEach(({ row, wide, ink }, i) => {
-      const label = rowLabel(row, font, color(), rtl, [rtl ? -wide : -ink, i * high - font.ascender(), wide, font.lineHeight()]); shade(label); line.addSubview_(label);
+      const label = rowLabel(row, font, color(), side, [side ? -side * wide : -ink, i * high - font.ascender(), wide, font.lineHeight()]); shade(label); line.addSubview_(label);
     });
     shown.set(number, line); reel.addSubview_(line);                         // known before anything can fail, so that it is always taken away again
     // Alone, a line is not seen waiting: it comes in its own place.
@@ -480,9 +483,9 @@ function makeShow() {
         stage = cls("UIView").call("new"); reel = cls("UIView").call("new"); whenGone(stage, "removeFromSuperview", 0);
         stage.setUserInteractionEnabled_(false); stage.setAccessibilityElementsHidden_(true); stage.setAccessibilityIdentifier_("LockLyrics"); stage.setAlpha_(0); stage.addSubview_(reel);
       }
-      const still = isCalm(), other = k !== size / 26 || width !== wide || dark !== player.dark || calm !== still || alone !== single;
+      const still = isCalm(), chosen = pref("align"), other = k !== size / 26 || width !== wide || dark !== player.dark || calm !== still || alone !== single || align !== chosen;
       if (other && visible) { const change = cls("CATransition").animation(); change.setType_("fade"); change.setDuration_(0.3); stage.layer().addAnimation_forKey_(change, "change"); }
-      if (other) { clear(); calm = still; alone = single; k = size / 26; width = wide; dark = player.dark; }
+      if (other) { clear(); calm = still; alone = single; align = chosen; k = size / 26; width = wide; dark = player.dark; }
       if (!host || !host.isEqual_(player.cell) || !stage.superview()) { host = player.cell; host.addSubview_(stage); }
       if (other || lift !== height) { lift = height; stage.setFrame_([0, (alone ? LOOK.sung - LOOK.alone : 0) * k - LOOK.tall * k - lift, width, LOOK.tall * k]); reel.setFrame_([0, 0, width, LOOK.tall * k]); }
       return other;
@@ -774,7 +777,7 @@ const COMMAND = { play: 0, pause: 1, next: 4, previous: 5, seek: 24 }, SAYS = { 
 function makeFull({ words, ask }) {
   const curves = new Map(), curveOf = curve => { const key = curve.join(); if (!curves.has(key)) curves.set(key, easing(...curve)); return curves.get(key); };
   const receivers = {}, white = alpha => cls("UIColor").colorWithWhite_alpha_(1, alpha), box = (x, y, w, h) => { const v = cls("UIView").call("new"); v.setFrame_([x, y, w, h]); return v; };
-  let armed = null, usable = null, window = null, content = null, ghost = null, open = false, beat = 0, stopLooks = null, ahead = 0, openedAt = 0, stirred = 0, revealed = false, bar = null, source = null, context = null, plain = null, calm = false;
+  let armed = null, usable = null, window = null, content = null, ghost = null, open = false, beat = 0, stopLooks = null, ahead = 0, openedAt = 0, stirred = 0, revealed = false, bar = null, source = null, context = null, plain = null, calm = false, align = null;
   let W = 0, H = 0, top = 0, k = 1, lineY = 0, port = null, portMask = null, scroll = null, reel = null, dim = null, ground = null, dock = null, button = null;
   let song = null, mode = "", at = { real: 0, song: 0, rate: 0 }, held = 0, page = null, head = null, entries = new Map(), jobs = [], working = false, sheet = 0, reading = null, lastOffset = 0, moved = 0, skipped = 0, silent = 0, pace = 1, coverSeen = null, picture = null, stood = -1;
 
@@ -853,13 +856,13 @@ function makeFull({ words, ask }) {
   }
 
   // ---- making what is seen ----
-  function block(rows, size, high, weight, rtl) {
+  function block(rows, size, high, weight, side) {
     const font = systemFont(size, weight), up = font.ascender(), tall = font.lineHeight(), most = W - 2 * PAGE.left + 4;
-    return rows.map((row, i) => { const string = styled(row, size, weight), wide = Math.min(most, string.size()[0] + 4); return rowLabel(row, font, white(1), rtl, [rtl ? -wide : -inkOf(string), i * high - up, wide, tall]); });
+    return rows.map((row, i) => { const string = styled(row, size, weight), wide = Math.min(most, string.size()[0] + 4); return rowLabel(row, font, white(1), side, [side ? -side * wide : -inkOf(string), i * high - up, wide, tall]); });
   }
-  /** Three dots on a line's place. filled: each fills from its left (or right) edge during its third of the wait. */
-  function dots(item, rtl) {
-    const all = [0, 1, 2].map(i => { const dot = box(rtl ? -16 - 26 * i : 26 * i, -16, 16, 16); dot.layer().setCornerRadius_(8); dot.setClipsToBounds_(true); dot.setBackgroundColor_(white(0.28)); return dot; }); if (!item) return all;
+  /** Three dots on a line's place. With an item, each fills during its third of the wait, in the direction the song's title is read. */
+  function dots(item, side, rtl) {
+    const all = [0, 1, 2].map(i => { const dot = box(26 * (rtl ? 2 - i : i) - 68 * side, -16, 16, 16); dot.layer().setCornerRadius_(8); dot.setClipsToBounds_(true); dot.setBackgroundColor_(white(0.28)); return dot; }); if (!item) return all;
     all.forEach(dot => { const fill = cls("UIView").call("new"), rest = box(0, 0, 16, 16); fill.layer().setAnchorPoint_([rtl ? 1 : 0, 0.5]); fill.setFrame_([0, 0, 16, 16]); for (const v of [fill, rest]) { v.setBackgroundColor_(white(1)); v.setAlpha_(0); dot.addSubview_(v); } });
     return all;
   }
@@ -874,18 +877,18 @@ function makeFull({ words, ask }) {
   }
 
   function make(key) {
-    const item = typeof key === "number" ? page.items[key] : null, rtl = item && item.text ? item.rtl : head.rtl, holder = cls("UIView").call("new"); let labels = null;
-    holder.setFrame_([rtl ? W - PAGE.left : PAGE.left, lineY, 0, 0]);
-    if (item && item.text) labels = block(item.rows, item.size * k, item.high * k, 0.4, rtl);
-    else if (item || key === "wait") labels = dots(item, rtl);
-    else if (key === "title") labels = block(head.title, 28 * k, 34 * k, 0.4, rtl);
-    else if (key === "artist") labels = block([head.artist], 17 * k, 0, 0.3, rtl);
-    else if (key === "message") labels = block([SAYS[mode]], (mode === "idle" ? 28 : 22) * k, 0, 0.4, false);
-    else { const cover = cls("UIImageView").call("new"); cover.setFrame_([rtl ? -240 : 0, 0, 240, 240]); cover.setContentMode_(2); cover.setClipsToBounds_(true); cover.layer().setCornerRadius_(mode === "lyrics" || mode === "looking" ? 25 : 16); cover.setImage_(picture); labels = [cover]; }
+    const item = typeof key === "number" ? page.items[key] : null, side = sideOf(align, item && item.text ? item.rtl : head.rtl), x = PAGE.left + side * (W - 2 * PAGE.left), holder = cls("UIView").call("new"); let labels = null;
+    holder.setFrame_([x, lineY, 0, 0]);
+    if (item && item.text) labels = block(item.rows, item.size * k, item.high * k, 0.4, side);
+    else if (item || key === "wait") labels = dots(item, side, head.rtl);
+    else if (key === "title") labels = block(head.title, 28 * k, 34 * k, 0.4, side);
+    else if (key === "artist") labels = block([head.artist], 17 * k, 0, 0.3, side);
+    else if (key === "message") labels = block([SAYS[mode]], (mode === "idle" ? 28 : 22) * k, 0, 0.4, side);
+    else { const cover = cls("UIImageView").call("new"); cover.setFrame_([-240 * side, 0, 240, 240]); cover.setContentMode_(2); cover.setClipsToBounds_(true); cover.layer().setCornerRadius_(mode === "lyrics" || mode === "looking" ? 25 : 16); cover.setImage_(picture); labels = [cover]; }
     for (const label of labels) holder.addSubview_(label);
     if (item && item.text || ["title", "artist", "message"].includes(key)) {      // read out as one, not row by row; its size is only for VoiceOver, it still turns and grows around the place where its first row begins
       const frames = labels.map(label => label.frame()), wide = Math.max(...frames.map(f => f[2])), up = -frames[0][1], tall = frames[frames.length - 1][1] + frames[0][3] + up;
-      holder.layer().setAnchorPoint_([rtl ? 1 : 0, up / tall]); holder.setBounds_([rtl ? -wide : 0, -up, wide, tall]); holder.setCenter_([rtl ? W - PAGE.left : PAGE.left, lineY]);
+      holder.layer().setAnchorPoint_([side, up / tall]); holder.setBounds_([-side * wide, -up, wide, tall]); holder.setCenter_([x, lineY]);
       holder.setIsAccessibilityElement_(true); holder.setAccessibilityLabel_(labels.map(label => label.text()).join(" ")); if (item) { holder.setAccessibilityTraits_(1); holder.setAccessibilityHint_("Plays from here"); }      // 1: a button
     } else if (key === "wait") { holder.setIsAccessibilityElement_(true); holder.setAccessibilityLabel_("Looking for lyrics"); } else holder.setAccessibilityElementsHidden_(true);
     return { holder, layer: holder.layer(), labels, steps: [], till: 0, faded: false };
@@ -1016,7 +1019,7 @@ function makeFull({ words, ask }) {
 
   function begin() {
     const home = views("SBHomeScreenWindow")[0]; [, , W, H] = cls("UIScreen").mainScreen().bounds(); top = home.safeAreaInsets()[0]; k = option("size", 26, 20, 34) / 26; lineY = top + PAGE.line; ahead = upTime() - Date.now() / 1000;
-    calm = isCalm();
+    calm = isCalm(); align = pref("align");
     if (!window) {
       window = cls("UIWindow").alloc().initWithWindowScene_(home.windowScene()); window.setWindowLevel_(900); window.setAccessibilityIdentifier_("LockLyricsFull");
       content = cls("UIView").call("new"); ghost = cls("UIView").call("new"); ghost.setUserInteractionEnabled_(false); ghost.setAccessibilityElementsHidden_(true); for (const v of [content, ghost]) whenGone(v, "removeFromSuperview", 0); whenGone(window, "setWindowScene:", 0);
@@ -1102,7 +1105,7 @@ function makeFull({ words, ask }) {
   }
   function makeButton() {
     const artist = lookAt("message", 0).y + lineY, font = systemFont(17, 0.3), label = cls("UILabel").call("new"), control = cls("UIControl").call("new"); label.setText_("Open jinsb"); label.setFont_(font); label.setTextAlignment_(1); label.setTextColor_(cls("UIColor").colorWithRed_green_blue_alpha_(0x14 / 255, 0x28 / 255, 0x3b / 255, 1));
-    const wide = label.sizeThatFits_([1000, 50])[0] + 48; control.setFrame_([PAGE.left, artist + 26, wide, 50]); label.setFrame_([0, 0, wide, 50]); control.setBackgroundColor_(white(1)); control.layer().setCornerRadius_(25); control.addSubview_(label);
+    const wide = label.sizeThatFits_([1000, 50])[0] + 48; control.setFrame_([PAGE.left + sideOf(align, head.rtl) * (W - 2 * PAGE.left - wide), artist + 26, wide, 50]); label.setFrame_([0, 0, wide, 50]); control.setBackgroundColor_(white(1)); control.layer().setCornerRadius_(25); control.addSubview_(label);
     wire(control, "Open jinsb");
     button = { view: control, control, name: "open" }; content.addSubview_(control); ease(control.layer(), "opacity", 1, 0.3, { from: 0, wait: Math.max(0.2, openedAt + 0.4 - real()) });
   }
@@ -1118,12 +1121,16 @@ function makeFull({ words, ask }) {
   }
   const refill = () => { for (const [key, entry] of entries) if (typeof key === "number" && !page.items[key].text) fillDots(entry, page.items[key]); };
   function resettle(seconds) { settle(seconds); refill(); breathe(); }
+  /** An empty page in place of the one that is seen, which fades where it stands. */
+  function turnPage(offset) {
+    const old = reel; sheet++; old.setFrame_([0, -offset, W, H]); ease(old.layer(), "opacity", 0, 0.15); removeIn(old, 0.15); entries = new Map(); jobs = [];
+    reel = box(0, 0, W, H); scroll.addSubview_(reel); ease(reel.layer(), "opacity", 1, 0.25, { from: 0, wait: 0.1 });
+  }
   /** Back to the sung line: what was scrolled glides there in one movement. */
   function follow() {
     const seconds = 0.5; if (!reading) return settle(seconds); const offset = lastOffset, target = lookAt(sungAt(real()), reading.state).y; reading = null; lastOffset = 0; scroll.setContentOffset_animated_([0, 0], false); ease(portMask, "locations", edges(false), 0.3);
     if (Math.abs(target - offset) < 2 * H && !calm) { settle(seconds, offset); return reach(); }
-    const old = reel; sheet++; old.setFrame_([0, -offset, W, H]); ease(old.layer(), "opacity", 0, 0.15); removeIn(old, 0.15); entries = new Map(); jobs = [];      // too far to glide
-    reel = box(0, 0, W, H); scroll.addSubview_(reel); ease(reel.layer(), "opacity", 1, 0.25, { from: 0, wait: 0.1 }); putHead(); gather(); reach();
+    turnPage(offset); putHead(); gather(); reach();                          // too far to glide
   }
   /** How far the page can be scrolled from where it stands. */
   function reach() {
@@ -1208,6 +1215,11 @@ function makeFull({ words, ask }) {
   }
   return {
     isOpen: () => open,
+    /** Takes over a new "Text alignment" while the view is open: the same things, made anew on their new side. */
+    realign() {
+      if (!open || align === pref("align")) return; align = pref("align"); if (!reel) return;
+      guard(() => { const keys = [...entries.keys()].filter(key => typeof key !== "number"); turnPage(0); for (const key of keys) put(key); breathe(); gather(); if (button) { dropButton(); makeButton(); } });      // the lines come with gather, in small steps
+    },
     /** Listens for three taps, or no longer does. */
     arm(on) {
       const gestures = () => cls("_UISystemGestureManager").sharedInstance(), display = () => cls("UIScreen").mainScreen().displayIdentity();
@@ -1420,6 +1432,6 @@ hook("CSCoverSheetViewController", "_addBackgroundContentViewControllerForAction
 hook("CSCoverSheetViewController", "_removeBackgroundContentViewController", (self, orig) => { covered = false; moving = upTime() + 0.08; for (const wait of [0.1, 0.3]) after(wait, () => guarded(tick)); return orig(); });
 optional("the check for missing names", () => { const names = missing(ASKED); log(names.length ? `this iOS lacks: ${names.join(", ")}` : "names of iOS checked, none is missing"); });
 const listens = () => full.arm(pref("full") !== "Off");
-onPrefs(() => { listens(); guarded(() => { told = null; tick(); }); });
+onPrefs(() => { listens(); full.realign(); guarded(() => { told = null; tick(); }); });
 onSwitch(on => { filling = false; if (on) { listens(); begin(); } else { full.arm(false); if (ticks) ticks(); ticks = null; guarded(stopAll); keeper.look("the tweak is off"); } });
 listens(); begin();

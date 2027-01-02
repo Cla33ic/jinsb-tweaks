@@ -39,12 +39,12 @@
   {
    "id": "com.cla33ic.locklyrics",
    "name": "LockLyrics",
-   "version": "1.0.1",
+   "version": "1.1",
    "author": "cla33ic",
-   "description": "Shows the current song's lyrics on the lock screen, line by line, in time with the music.",
+   "description": "Shows the current song's lyrics in time with the music: line by line on the lock screen, or all of them in full screen.",
    "section": "Lock Screen",
-   "file": "packages/com.cla33ic.locklyrics-1.0.1.json",
-   "sha256": "d800299e736b54ca9be18272747cb53edebebfa837d9a68c5b58908bd0b1ef82",
+   "file": "packages/com.cla33ic.locklyrics-1.1.json",
+   "sha256": "635dfe56cd94fafd7ab980817835685c63671a42257207d426169b2cc37d6edd",
    "icon": "icons/com.cla33ic.locklyrics.png"
   }
  ],

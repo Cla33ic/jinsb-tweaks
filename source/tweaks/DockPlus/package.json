@@ -1,7 +1,7 @@
 {
   "id": "com.cla33ic.dockplus",
   "name": "DockPlus",
-  "version": "1.2",
+  "version": "1.2.1",
   "author": "cla33ic",
   "section": "Dock",
   "only": "bar",

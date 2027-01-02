@@ -4,7 +4,7 @@ Four tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: 
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
-| <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background, fits up to eight icons, and can hide app, folder, and widget names |
+| <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background, fits up to eight icons, and can hide the Search button and page dots, the App Library, and the names of apps, folders, and widgets |
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
 | <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics](#locklyrics) | Shows the current song's lyrics line by line on the lock screen, or all of them in full screen |
 | <img src="docs/camerabutton-icon.png" width="48" alt=""> | [CameraButton](#camerabutton) | Lets you choose what happens when you press Camera Control once or twice |
@@ -33,20 +33,24 @@ To check for updates, pull down in **Sources**. A tweak with a new version shows
 Apple's normal dock, then DockPlus with four, six, and eight icons, in the iOS Simulator.
 
 - **Hide the dock background**: the icons sit right on the wallpaper.
-- **Icons in the dock**: how many fit, from 4 (the normal dock) to 8. With more than four, the icons get smaller. With eight, they are half the usual size.
+- **Fit up to 8 icons**: drag up to eight apps into the dock. With four or fewer, the icons stay full size. Add more, and all the icons in the dock get smaller to fit; take some out, and they grow back. With eight, they're half the usual size. If you turn this off, the dock holds four icons again.
+- **Hide Search and page dots**: hides the small bubble above the dock, whether it shows the Search button or the page dots that take its place while you swipe between pages or arrange icons. To search, you can still swipe down on the home screen.
+- **Hide the App Library**: swiping stops at your last home screen page, so you can't swipe to the App Library anymore.
 - **Hide app names**: hides the names under apps and saved websites (web clips), on the home screen and inside folders. The App Library still shows names.
 - **Hide folder names**: hides the names under folders on the home screen. When you open a folder, you still see its name at the top and can change it.
 - **Hide widget names**: hides the names under widgets and widget stacks on the home screen. The widgets themselves stay the same.
 
-All three name settings are off by default. Nothing moves when you turn them on; only the text disappears.
+The last five settings are off by default. None of them moves your icons.
 
 Good to know:
 
-- Icons that no longer fit move to the first home screen page with room. If every page is full, they stay in the dock.
-- When you turn the tweak off or restart your iPhone, the icons in spots 5 to 8 move to the home screen too, because only four fit without the tweak. They return to the dock once the tweak is running again. Icons that moved because you chose a lower number stay on the home screen.
-- **To keep DockPlus working after you quit jinsb, you need jinsb 2.4.0 or later**, with "Stay without jinsb" turned on in jinsb's settings (it's on by default). DockPlus then keeps working until you respring or restart your iPhone. With an older version of jinsb, or with that setting off, DockPlus stops when jinsb is no longer running: the dock's background and any hidden names come back, but the icons stay where they are until you turn the tweak off or restart your iPhone.
-- DockPlus keeps folders in the first four spots, because iOS would break up a folder in spots 5 to 8 on restart. A fifth folder moves to the home screen.
+- Icons that no longer fit in the dock move to the first home screen page that has room. If every page is full, they stay in the dock.
+- When you turn the tweak off, respring, or restart your iPhone, the icons in spots 5 to 8 move to the home screen, because only four fit without the tweak. They return to the dock once the tweak is running again. But icons that moved because you turned off **Fit up to 8 icons** stay on the home screen until you drag them back.
+- **To keep DockPlus working after you quit jinsb, you need jinsb 2.4.0 or later**, with "Stay without jinsb" turned on in jinsb's settings (it's on by default). DockPlus then keeps working until you respring or restart your iPhone. With an older version of jinsb, or with that setting off, DockPlus stops when jinsb is no longer running. Everything it hid comes back, including the dock's background, but the icons stay where they are until you turn the tweak off, respring, or restart your iPhone.
+- DockPlus keeps folders in the first four spots, because iOS would break up a folder in spots 5 to 8 when your iPhone restarts. A fifth folder moves to the home screen.
 - DockPlus doesn't move anything while you're arranging icons. It waits until you're done.
+- With the App Library hidden, use search to open apps that aren't on your home screen or in the dock. Nothing in the App Library is deleted or changed, and the App Library comes back as soon as you turn the setting off.
+- iOS has its own switch for the Search button, in Settings under Home Screen & App Library. If you turn the button off there, iOS shows the page dots all the time instead. iPhones with a home button always show the dots. DockPlus can hide them in both cases.
 - With app names hidden, you also won't see the blue dot next to a new app's name, or text like "Waiting…" under an app that's downloading. You'll still see the progress ring on the icon.
 - Widgets in Today View, to the left of the first home screen page, keep their names.
 - VoiceOver still reads hidden names.

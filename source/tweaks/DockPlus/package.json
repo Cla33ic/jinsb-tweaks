@@ -1,15 +1,18 @@
 {
   "id": "com.cla33ic.dockplus",
   "name": "DockPlus",
-  "version": "1.1",
+  "version": "1.2",
   "author": "cla33ic",
   "section": "Dock",
   "only": "bar",
-  "description": "Hides the dock's background and fits up to eight icons, which shrink to make room. Can also hide the names of apps, folders, and widgets on the home screen. Not for iPad or iPhone Duo.",
+  "description": "Gives you a dock with no background and room for up to eight icons, which get smaller once you have more than four. Can also hide the Search button and page dots above the dock, the App Library, and the names of apps, folders, and widgets on the home screen. Not for iPad or iPhone Duo.",
   "prefs": [
     { "key": "background", "title": "Hide the dock background", "kind": "switch", "default": true },
-    { "key": "icons", "title": "Icons in the dock", "kind": "slider", "default": 4, "min": 4, "max": 8, "step": 1 },
-    { "kind": "note", "title": "4 is the normal dock. Icons that no longer fit move to the home screen. Folders always stay in the first four spots; in any other spot, iOS would break them up on restart." },
+    { "key": "fit", "title": "Fit up to 8 icons", "kind": "switch", "default": true },
+    { "kind": "note", "title": "Drag apps into the dock. With more than 4, they all get smaller to fit. If you turn this off, icons 5 to 8 move to the home screen. DockPlus keeps folders in the first 4 spots, because iOS would break up a folder in spots 5 to 8 when your iPhone restarts." },
+    { "key": "bubble", "title": "Hide Search and page dots", "kind": "switch", "default": false },
+    { "kind": "note", "title": "To search, you can still swipe down on the home screen." },
+    { "key": "appLibrary", "title": "Hide the App Library", "kind": "switch", "default": false },
     { "key": "appNames", "title": "Hide app names", "kind": "switch", "default": false },
     { "key": "folderNames", "title": "Hide folder names", "kind": "switch", "default": false },
     { "key": "widgetNames", "title": "Hide widget names", "kind": "switch", "default": false }

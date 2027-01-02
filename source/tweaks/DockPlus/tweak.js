@@ -1,5 +1,5 @@
 // DockPlus - the dock of a normal iPhone (SBDockView) without its background, and with room for up to eight icons. It can also
-// hide the names of apps, folders, and widgets.
+// hide the Search button and the page dots above it, the App Library, and the names of apps, folders, and widgets.
 //
 // Background: the glass is on SBDockView's background view, and the icons are inside that view, so the view must stay.
 // SpringBoard puts the glass back when an app opens or closes (setContentVisibility: -> _applyGlass) and after a
@@ -10,6 +10,15 @@
 // for four and moves the others to the home screen, so the dock is remembered in SpringBoard's defaults and completed
 // when the tweak starts or is switched on.
 //
+// Search button and page dots: both are in one view above the dock, the bubble. It is hidden, whatever it shows, and keeps its
+// place, so nothing moves. A hidden view can't be tapped, and VoiceOver skips it. Pulling down for search makes the button grow
+// into the search field. That is a second button, kept by the controller of the search. It is taken away, as with Reduce Motion,
+// and the search field just fades in.
+//
+// App Library: it is a page after the last one with icons. The home screen and its controller each have a list of such pages. With
+// both lists empty, the last page with icons is the end, and iOS turns down everything that wants to go to the App Library. The
+// App Library itself stays as it is, and so does the arrangement of the icons. An undo manager in SpringBoard puts the lists back.
+//
 // Names: each time iOS sets up an icon's name, it asks the icon manager whether to show it. "No" hides it the way iOS hides
 // the names of large icons: nothing moves, and VoiceOver still reads it. The hook is only made once a name is to be hidden.
 const STOCK = 4, MOST = 8, STORE = "com.cla33ic.dockplus.dock";
@@ -17,6 +26,10 @@ const defaults = cls("NSUserDefaults").standardUserDefaults();
 // SpringBoard is asked for the dock and its list; views() would walk through all of its views.
 const manager = cls("SBIconController").sharedInstance().iconManager();
 let on = true;
+function home() {                                       // the home screen's controller and its view
+  const root = manager.rootFolderController();
+  return { root, folder: root && root.rootFolderView() };
+}
 
 // ---------------- background ----------------
 const hidden = () => on && !!pref("background");
@@ -26,7 +39,7 @@ function removeGlass(dock) {
 }
 let applied = false;                                    // what the dock shows now
 function dockView() {
-  const root = manager.rootFolderController(), folder = root && root.rootFolderView(), dock = folder && folder.dockView();
+  const { folder } = home(), dock = folder && folder.dockView();
   return dock && dock.isKindOfClass_(cls("SBDockView")) ? dock : null;
 }
 function applyBackground() {                            // without a dock, the timer tries again
@@ -40,6 +53,72 @@ function applyBackground() {                            // without a dock, the t
 }
 hook("SBDockView", "_applyGlass", (self, orig) => { if (!hidden()) orig(); });
 hook("SBDockView", "_updateBackgroundUserInterfaceStyle", (self, orig) => { orig(); if (hidden()) removeGlass(self); });
+
+// ---------------- Search button and page dots ----------------
+const ANEW = "invalidateSearchAffordanceView";          // iOS makes the second button again
+let bubbleHidden = false;                               // what the home screen has now
+function takeSecond(search) {
+  const second = search.searchAffordance();
+  if (!second) return;
+  whenGone(search, ANEW, 0);
+  for (const view of [search.searchAffordanceContentContainerView(), second]) if (view) view.removeFromSuperview();
+  search.setSearchAffordanceContentContainerView_(null);
+  search.setSearchAffordance_(null);
+}
+function applyBubble() {
+  const hide = on && !!pref("bubble");
+  if (!hide && !bubbleHidden) return;
+  const { root, folder } = home(), bubble = folder && folder.scrollAccessoryView();
+  if (!bubble) return;
+  if (bubble.isHidden() !== hide) {                     // also after iOS has built a new home screen
+    whenGone(bubble, "setHidden:", 0);
+    bubble.setHidden_(hide);
+  }
+  bubbleHidden = hide;                                  // before the search, so the bubble can come back even if that fails
+  const search = root.searchPresentableViewController();
+  if (search && hide) takeSecond(search);
+  else if (search) search.call(ANEW);
+}
+
+// ---------------- App Library ----------------
+const PAGES = "trailingCustomViewControllers";
+const undo = cls("NSUndoManager").call("new");           // brings it back
+undo.setGroupsByEvent_(false);                          // one undo for everything, also when jinsb's calls come one by one
+let libraryHidden = false;
+function layOut(folder) {
+  folder.layoutPagesIfNeededWithAnimationType_options_(0, 0);
+  folder.setNeedsLayout();
+  folder.layoutIfNeeded();
+}
+function applyLibrary() {
+  const hide = on && !!pref("appLibrary");
+  if (!hide && !libraryHidden) return;
+  const { root, folder } = home();
+  if (!folder || hide && !folder.trailingCustomPageCount()) return;             // away already, or iOS has none
+  if (on && (folder.isScrolling() || dragging())) return;                       // the next round does it
+  if (!hide) {
+    undo.undo();
+    libraryHidden = false;
+    layOut(folder);
+    return;
+  }
+  const page = folder.trailingCustomViewWrapperView(), pages = folder.scrollView(), last = folder.lastIconPageIndex();
+  if (!page) return;
+  if (folder.currentPageIndex() > last) folder.setCurrentPageIndex_animated_(last, false);
+  const later = (target, message, object) => undo.registerUndoWithTarget_selector_object_(target, message, object);
+  undo.removeAllActions();                              // those of a home screen that iOS has replaced
+  undo.beginUndoGrouping();                             // (carried out from the last to the first)
+  later(undo, "isEqual:", [folder, root, pages]);       // does nothing, but keeps them: an undo manager does not keep its targets
+  later(folder, "setNeedsLayout", null);
+  later(pages, "addSubview:", page);
+  for (const owner of [folder, root]) later(owner, "setValuesForKeysWithDictionary:", { [PAGES]: owner.valueForKey_(PAGES) });
+  undo.endUndoGrouping();
+  whenGone(undo, "undo", 0);
+  libraryHidden = true;
+  for (const owner of [folder, root]) owner.setValue_forKey_([], PAGES);
+  page.removeFromSuperview();
+  layOut(folder);
+}
 
 // ---------------- names ----------------
 const SHOWN = "iconViewDisplaysLabel:", AGAIN = "updateIconViewAccessoryVisibility";        // AGAIN: every icon asks once more
@@ -71,8 +150,8 @@ function applyNames() {
 
 // ---------------- after a pause of jinsb ----------------
 // When jinsb does not answer for four seconds, SpringBoard runs without the hooks and sends the whenGone messages: the
-// glass and the names are back, and icons may have moved unnoticed. One of these messages leaves a mark on an object
-// nothing else uses.
+// glass, the bubble, the App Library, and the names are back, and icons may have moved unnoticed. One of these
+// messages leaves a mark on an object nothing else uses.
 const mark = cls("SBIconListGridLayoutConfiguration").call("new");
 mark.setNumberOfPortraitColumns_(0);
 whenGone(mark, "setNumberOfPortraitColumns:", 1);
@@ -83,8 +162,8 @@ function paused() {
 }
 
 // ---------------- icons ----------------
-const room = () => on ? Math.min(MOST, Math.max(STOCK, Math.round(Number(pref("icons")) || STOCK))) : STOCK;
-const names = model => model.icons().map(icon => icon.uniqueIdentifier());
+const room = () => on && pref("fit") ? MOST : STOCK;      // (up to 1.1 there was a number, "icons"; what was saved there no longer counts)
+const names = model => model.valueForKeyPath_("icons.uniqueIdentifier");
 
 function dockList() {
   const view = manager.dockListView();
@@ -128,7 +207,8 @@ function protectFolders(model) {
   return done;
 }
 
-// The model has room for as many icons as set; the layout has as many columns as there are icons, so their size follows their number.
+// The model has room for all icons that may be in the dock; the layout has as many columns as there are icons, so their size
+// follows their number.
 // SpringBoard keeps the old spacing when an icon leaves the dock. For more than four icons that spacing is negative and the
 // icons end up on top of each other, so the list gets the spacing its folder view works out for the new number.
 function setRoom(view) {
@@ -177,11 +257,10 @@ function remember(model) {
 }
 
 let settled = false;                                    // false: the next turn of the timer does everything again
-let sliding = false;                                    // the slider is still moving
 function applyIcons() {
   settled = false;
   const view = dockList();
-  if (!view || (on && (sliding || dragging()))) return;
+  if (!view || (on && dragging())) return;
   const model = view.model(), arranging = on && manager.isEditing();
   const fits = arranging || moveOut(model, room());     // no icon is moved while the user arranges them
   setRoom(view);                                        // makes room for the icons that come back
@@ -205,38 +284,43 @@ hook("SBFolder", "iconListIconStateDidDirty:", (self, orig, model) => { orig(); 
 hook("SBIconDragManager", "noteIconManagerEditingDidChange", (self, orig) => { orig(); soon(); });
 hook("SBHIconManager", "iconDragManagerIconDraggingDidChange:", (self, orig) => { orig(); soon(); });
 
-// The slider reports the numbers it passes, too. Icons are only moved once it has rested for a second.
-let change = 0;
-onPrefs(() => {
+const failed = new Set();
+function attempt(what, apply) {                         // the dock must work even if iOS has changed here
+  try { apply(); } catch (e) {
+    if (!failed.has(what)) log(what + ": " + e);
+    failed.add(what);
+  }
+}
+function applyLook() {
   applyBackground();
+  attempt("Search button and page dots", applyBubble);
+  attempt("App Library", applyLibrary);
   applyNames();
-  const mine = ++change;
-  sliding = true;
-  settled = false;
-  after(1, () => { if (mine === change) { sliding = false; applyIcons(); } });
-});
+}
+function applyAll() {
+  applyLook();
+  applyIcons();
+}
+onPrefs(applyAll);
 
 // An icon that is still missing after a minute is gone (deleted, or put into a folder); then the dock counts as it is.
 const TRIES = 12;
 let tries = TRIES;
 onSwitch(state => {
   on = state;
-  missing = null; tries = TRIES; waiting = sliding = false;
-  applyBackground();
-  applyNames();
-  applyIcons();
+  missing = null; tries = TRIES; waiting = false;
+  applyAll();
 });
 every(5, () => {
-  if (paused()) { applied = settled = false; hiding = []; }
-  applyBackground();
-  applyNames();
+  if (paused()) { applied = settled = bubbleHidden = libraryHidden = false; hiding = []; }
+  applyLook();
   if (missing && missing.length && --tries <= 0) missing = [];
   if (!settled) return applyIcons();
   if (room() === STOCK || dragging()) return;
-  const view = dockList();                              // SpringBoard hands out a new layout now and then
-  if (view) setRoom(view);
+  const view = dockList();
+  if (!view) return;
+  if (names(view.model()).join("\n") !== remembered) applyIcons();              // iOS reports only the first change after it has saved
+  else setRoom(view);                                   // SpringBoard hands out a new layout now and then
 });
 
-applyBackground();
-applyNames();
-applyIcons();
+applyAll();

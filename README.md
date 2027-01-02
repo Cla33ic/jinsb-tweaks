@@ -71,7 +71,9 @@ The eleven designs, shown larger than on an iPhone. They were recorded in the iO
 - **Left or right** and **Up or down**: how far to move the lock, in points. 0 is its usual spot or, on iPhones with a Dynamic Island, just below the island. Negative values move the lock left or up.
 - **Size (%)**: 100 is the normal size.
 
-Design, color, position, and size only work when **Lock icon** is set to "Lock screen" or "Dynamic Island." Position and size have no effect while the lock is in the island. Face ID and your passcode work as before. When you turn the tweak off, or jinsb is no longer running, Apple's lock comes back. LockIcon works only while jinsb is running, no matter which version of jinsb you have. The "Stay without jinsb" setting doesn't work with LockIcon, because LockIcon's images make it too large.
+Design, color, position, and size only work when **Lock icon** is set to "Lock screen" or "Dynamic Island." Position and size have no effect while the lock is in the island. Face ID and your passcode work as before. When you turn the tweak off, Apple's lock comes back.
+
+**To keep LockIcon working after you quit jinsb, you need jinsb 2.7.0 or later**, with "Stay without jinsb" turned on in jinsb's settings (it's on by default). LockIcon then keeps working until you respring or restart your iPhone. With an older version of jinsb, or with that setting off, LockIcon stops when jinsb is no longer running, and Apple's lock comes back.
 
 Good to know:
 

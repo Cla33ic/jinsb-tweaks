@@ -26,6 +26,17 @@
    "icon": "icons/com.cla33ic.dockplus.png"
   },
   {
+   "id": "com.cla33ic.lockcanvas",
+   "name": "LockCanvas",
+   "version": "1.0",
+   "author": "cla33ic",
+   "description": "While a Spotify song plays, its Canvas (the short looping video) is your lock screen wallpaper and, if you like, your home screen wallpaper too. No sound. Only works if Spotify has saved the Canvas on your iPhone.",
+   "section": "Lock Screen",
+   "file": "packages/com.cla33ic.lockcanvas-1.0.json",
+   "sha256": "31e73e35fb478734d6ecf6d8b3aa32b70f72b57d87d6f113d8f4ee2bcf430d1a",
+   "icon": "icons/com.cla33ic.lockcanvas.png"
+  },
+  {
    "id": "com.cla33ic.lockicon",
    "name": "LockIcon",
    "version": "1.3",

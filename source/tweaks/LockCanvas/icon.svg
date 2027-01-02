@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+<defs>
+<linearGradient id="deep" gradientUnits="userSpaceOnUse" x1="180" y1="118" x2="40" y2="335"><stop offset="0" stop-color="#2C5F8A"/><stop offset="1" stop-color="#265479"/></linearGradient>
+<linearGradient id="sheet" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="230"><stop offset="0" stop-color="#316791"/><stop offset="1" stop-color="#39709A"/></linearGradient>
+<clipPath id="deepside"><path d="M180 118C150 156 104 214 0 236L-36 243.6V400H180Z"/></clipPath>
+<clipPath id="sheetside"><path d="M-36 0H180V118C150 156 104 214 0 236L-36 243.6Z"/></clipPath>
+<filter id="blur" filterUnits="userSpaceOnUse" x="-80" y="-60" width="340" height="520" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<g transform="translate(18 -212)">
+<path fill="url(#deep)" d="M-36 0H210V400H-36Z"/>
+<g clip-path="url(#deepside)"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#0E2A42" stroke-opacity="0.28" stroke-width="16" filter="url(#blur)"/></g>
+<path fill="url(#sheet)" d="M-36 0H180V118C150 156 104 214 0 236L-36 243.6Z"/>
+<g clip-path="url(#sheetside)"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#A9CBE2" stroke-opacity="0.28" stroke-width="12" filter="url(#blur)"/></g>
+<path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#DCEBF5" stroke-opacity=".7" stroke-width="1.5"/>
+</g>
+<g fill="none" stroke-linecap="round">
+<path d="M-10 128C22 128 34 96 66 96S112 136 140 136S174 112 196 108" stroke="#7CA2C0" stroke-width="13"/>
+<path d="M-10 156C22 156 34 124 66 124S112 164 140 164S174 140 196 136" stroke="#7CA2C0" stroke-opacity=".5" stroke-width="13"/>
+</g>
+<rect x="67" y="12" width="46" height="13" rx="6.5" fill="#0A1A29"/>
+<path d="M69 60V132L131 96Z" fill="#FFF" stroke="#FFF" stroke-width="20" stroke-linejoin="round"/>
+</svg>

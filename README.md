@@ -1,12 +1,13 @@
 # jinsb-tweaks
 
-Four tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, one that shows song lyrics on the lock screen, and one for the Camera Control button.
+Five tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, one that shows song lyrics on the lock screen, one that turns Spotify's Canvas videos into your wallpaper, and one for the Camera Control button.
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
 | <img src="docs/dockplus-icon.png" width="48" alt=""> | [DockPlus](#dockplus) | Hides the dock's background, fits up to eight icons, and can hide the Search button and page dots, the App Library, and the names of apps, folders, and widgets |
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
 | <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics](#locklyrics) | Shows the current song's lyrics line by line on the lock screen, or all of them in full screen |
+| <img src="docs/lockcanvas-icon.png" width="48" alt=""> | [LockCanvas](#lockcanvas) | Plays the Canvas video of the current Spotify song as your lock screen wallpaper and, if you like, on your home screen |
 | <img src="docs/camerabutton-icon.png" width="48" alt=""> | [CameraButton](#camerabutton) | Lets you choose what happens when you press Camera Control once or twice |
 
 ## Install
@@ -131,6 +132,44 @@ VoiceOver doesn't read the lyrics on the lock screen, and the size of the lyrics
 
 **Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from the log in the **jinsb** tab that start with `[JS com.cla33ic.locklyrics]`. They don't contain any song titles or lyrics.
 
+## LockCanvas
+
+<img src="docs/lockcanvas.webp" width="590" alt="Two iPhone screens side by side. Left: the lock screen with the clock and the music player in front of a video of purple dunes at sunset. Right: the home screen with apps and widgets in front of the same video.">
+
+The lock screen and the home screen with LockCanvas, in the iOS Simulator. The video, song, and artist are made up for this picture.
+
+Many songs in Spotify have a Canvas, a short video that loops while the song plays. LockCanvas plays it as your wallpaper, without sound. On the lock screen, it plays behind the clock, your notifications, and the music player. If you turn on the home screen option, it also plays there, behind your apps and widgets. When the next song starts, its video takes over. Your normal wallpaper isn't changed. It comes back as soon as the video is gone.
+
+- **Also show on the home screen**: off by default. When you unlock your iPhone, the video keeps playing. It freezes while you're in an app and starts moving again when you go back to the home screen.
+- **Darken video (%)**: from 0 to 60. The default is 40. If the clock or app names are hard to read, darken the video more.
+
+Your normal wallpaper comes back:
+
+- when the music is paused, or you play something in another app
+- when a song has no Canvas, or Spotify hasn't saved it on your iPhone
+- in Low Power Mode
+- when the display dims or turns off, including on the always-on display
+- on the lock screen, while the album art is expanded
+
+Good to know:
+
+- LockCanvas only works with Spotify. It can't download videos. It only plays the ones Spotify has already saved on your iPhone. If a song's Canvas doesn't show up, playing the song with Spotify open may help.
+- If LockCanvas isn't sure which video belongs to a song, it doesn't show one.
+- It depends on how Spotify stores its data. After an update to Spotify or iOS, it may stop showing videos until there's a new version of LockCanvas.
+- After you turn it on, or after a respring, it first has to learn how Spotify's data is organized, so the first video can take several seconds to appear.
+- Playing videos uses more battery, especially if they also play on the home screen. How much more hasn't been measured.
+- App names can be hard to read over some videos, especially if your normal wallpaper is light. Darkening the video more may help.
+- To keep LockCanvas working after you quit jinsb, leave "Stay without jinsb" turned on in jinsb's settings (it's on by default). LockCanvas then keeps working until you respring or restart your iPhone. With that setting off, it stops when jinsb is no longer running.
+- It works alongside LockLyrics, LockIcon, and DockPlus.
+
+**What it reads:** to find the right video, LockCanvas looks at the Canvas videos Spotify has saved on your iPhone and searches Spotify's database files for the current song. It doesn't use your Spotify account, change Spotify's data, or send anything.
+
+These were tested on an iPhone 16 with iOS 27.2.1 and jinsb 2.6.0: the lock screen, the home screen, unlocking, pausing, changing songs, expanding the album art, Low Power Mode, and turning LockCanvas off. Everything else has only been tested in the iOS Simulator on a Mac. It hasn't been tested on any other iPhone, including iPhone Duo, or on iPad.
+
+LockCanvas isn't made, supported, or approved by Spotify.
+
+**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) with the lines from the log that start with `[JS com.cla33ic.lockcanvas]`. You'll find the log in the **jinsb** tab. They don't contain any song titles.
+
 ## CameraButton
 
 Lets you choose what Camera Control does: one action for one press, and another for two. By default, one press opens the camera and two presses turn the flashlight on or off.
@@ -171,5 +210,7 @@ The tweaks are in `source/`. jinsb reads `public/`, which is built from `source/
 LockLyrics gets its lyrics from [LRCLIB](https://lrclib.net), a free lyrics database by [tranxuanthang](https://github.com/tranxuanthang/lrclib). This repo contains no lyrics. All lyrics belong to their respective owners.
 
 The eleven LockIcon designs and their animations come from [LatchKey](https://github.com/MDausch/LatchKey) by Maxwell Dausch ([MDausch](https://github.com/MDausch)). The checkra1n design is by ktm0407. LatchKey's readme says it is under the MIT License.
+
+Spotify is a trademark of Spotify AB. This repo contains no Canvas videos.
 
 The [MIT License](LICENSE) in this repo covers only cla33ic's code, not the LatchKey designs. The license notice for the designs is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

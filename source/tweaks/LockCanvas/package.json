@@ -1,0 +1,15 @@
+{
+  "id": "com.cla33ic.lockcanvas",
+  "name": "LockCanvas",
+  "version": "1.0",
+  "author": "cla33ic",
+  "section": "Lock Screen",
+  "description": "While a Spotify song plays, its Canvas (the short looping video) is your lock screen wallpaper and, if you like, your home screen wallpaper too. No sound. Only works if Spotify has saved the Canvas on your iPhone.",
+  "prefs": [
+    { "key": "home", "title": "Also show on the home screen", "kind": "switch", "default": false },
+    { "key": "shade", "title": "Darken video (%)", "kind": "slider", "default": 40, "min": 0, "max": 60, "step": 5 },
+    { "kind": "note", "title": "If the clock or app names are hard to read, darken the video more." },
+    { "kind": "note", "title": "Your normal wallpaper comes back when the music is paused, when you play something in another app, when a song has no saved Canvas, in Low Power Mode, and when the display dims or turns off. On the lock screen, it also comes back while the album art is expanded. Playing the video uses more battery." },
+    { "kind": "note", "title": "To find the right video, LockCanvas reads the Canvas videos Spotify has saved on your iPhone and searches Spotify's database for the current song. It doesn't change Spotify's data or send anything." }
+  ]
+}

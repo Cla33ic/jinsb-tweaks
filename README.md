@@ -1,6 +1,6 @@
 # jinsb-tweaks
 
-Five tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, one that shows song lyrics on the lock screen, one that turns Spotify's Canvas videos into your wallpaper, and one for the Camera Control button.
+Six tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: one for the dock, one for the Face ID lock icon, one that shows song lyrics on the lock screen, one that turns Spotify's Canvas videos into your wallpaper, one that tints your notifications, and one for the Camera Control button.
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tweak | What it does |
 |---|---|---|
@@ -8,6 +8,7 @@ Five tweaks for [jinsb](https://github.com/34306/jinsb), the tweak app for iOS: 
 | <img src="docs/lockicon-icon.png" width="48" alt=""> | [LockIcon](#lockicon) | Moves, resizes, recolors, or hides the Face ID lock icon on the lock screen, or restyles it inside the Dynamic Island; comes with eleven animated designs |
 | <img src="docs/locklyrics-icon.png" width="48" alt=""> | [LockLyrics](#locklyrics) | Shows the current song's lyrics line by line on the lock screen, or all of them in full screen |
 | <img src="docs/lockcanvas-icon.png" width="48" alt=""> | [LockCanvas](#lockcanvas) | Plays the Canvas video of the current Spotify song as your lock screen wallpaper and, if you like, on your home screen |
+| <img src="docs/notitint-icon.png" width="48" alt=""> | [NotiTint](#notitint) | Gives the glass of each notification a slight tint in the main color of its app's icon |
 | <img src="docs/camerabutton-icon.png" width="48" alt=""> | [CameraButton](#camerabutton) | Lets you choose what happens when you press Camera Control once or twice |
 
 ## Install
@@ -172,6 +173,35 @@ These were tested on an iPhone 16 with iOS 27.2.1 and jinsb 2.6.0: the lock scre
 LockCanvas isn't made, supported, or approved by Spotify.
 
 **Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) with the lines from the log that start with `[JS com.cla33ic.lockcanvas]`. You'll find the log in the **jinsb** tab. They don't contain any song titles.
+
+## NotiTint
+
+<img src="docs/notitint.webp" width="590" alt="The same three notifications on two lock screens. Left: all three have the normal glass. Right: the one from Messages is tinted green, the one from Shortcuts purple, and the one from Settings is unchanged.">
+
+The lock screen without NotiTint (left) and with it (right), in the iOS Simulator. Settings has a gray icon, so its notification keeps the normal glass. The notifications are made up for this picture.
+
+Gives the glass of each notification a slight tint in the main color of its app's icon, so you can tell at a glance which app it's from. The glass stays see-through. NotiTint works on the lock screen, in Notification Center, and in banners, for single notifications and for stacks.
+
+- **Strength (%)**: how strong the tint is, from 5 to 40. The default is 20. If notifications are hard to read, choose a lower strength.
+
+Good to know:
+
+- Black icons give a dark tint. White and gray icons, like the one for Settings, give no tint. If a black, white, or gray icon also has a distinct color, that color is used.
+- On light glass, the dark tint doesn't get any stronger above 20%, so the text stays easy to read.
+- When a message shows a contact's photo, the color still comes from the app's icon.
+- NotiTint uses the icon that the notification shows. If you change an app's icon, the tint changes once iOS shows the new icon in notifications. That might not happen until the next respring.
+- The first time an app sends a notification, the color fades in, because NotiTint has to wait for the icon. After that, it's there from the start.
+- While Increase Contrast is on in iOS Settings, there's no tint.
+- Live Activities, the music player, the buttons you see when you swipe a notification, and the larger view you get when you pull down a banner all stay the same.
+- When you turn the tweak off, the normal glass comes back right away.
+- To keep NotiTint working after you quit jinsb, leave "Stay without jinsb" turned on in jinsb's settings (it's on by default). NotiTint then keeps working until you respring or restart your iPhone. With that setting off, it stops when jinsb is no longer running, and the normal glass comes back.
+- It works alongside DockPlus, LockIcon, and LockLyrics.
+
+**What it reads:** which app a notification is from, and the app's icon. It doesn't read the title, the text, or the sender. The colors are only kept in memory, and nothing leaves your iPhone.
+
+NotiTint was tested in the iOS Simulator on a Mac, with jinsb 2.6.0 and 2.7.0. An earlier build without the dark tint was also tried by hand on an iPhone 16 with iOS 27.2.1.
+
+**Something not working?** Please [open an issue](https://github.com/Cla33ic/jinsb-tweaks/issues) and include the lines from the log in the **jinsb** tab that start with `[JS com.cla33ic.notitint]`. They don't contain anything from your notifications.
 
 ## CameraButton
 

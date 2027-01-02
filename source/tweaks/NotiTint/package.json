@@ -1,0 +1,13 @@
+{
+  "id": "com.cla33ic.notitint",
+  "name": "NotiTint",
+  "version": "1.0",
+  "author": "cla33ic",
+  "section": "Lock Screen",
+  "description": "Tints the glass of each notification with the main color of its app's icon: on the lock screen, in Notification Center, and in banners.",
+  "prefs": [
+    { "key": "strength", "title": "Strength (%)", "kind": "slider", "default": 20, "min": 5, "max": 40, "step": 5 },
+    { "kind": "note", "title": "If notifications are hard to read, choose a lower strength." },
+    { "kind": "note", "title": "Black icons give a dark tint. White and gray icons, like the one for Settings, give no tint. While Increase Contrast is on, there's no tint at all." }
+  ]
+}

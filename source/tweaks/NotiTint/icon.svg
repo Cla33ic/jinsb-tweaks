@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+<defs>
+<linearGradient id="deep" gradientUnits="userSpaceOnUse" x1="180" y1="118" x2="40" y2="335"><stop offset="0" stop-color="#2C5F8A"/><stop offset="1" stop-color="#265479"/></linearGradient>
+<linearGradient id="sheet" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="230"><stop offset="0" stop-color="#316791"/><stop offset="1" stop-color="#39709A"/></linearGradient>
+<clipPath id="deepside"><path d="M180 118C150 156 104 214 0 236L-36 243.6V400H180Z"/></clipPath>
+<clipPath id="sheetside"><path d="M-36 0H180V118C150 156 104 214 0 236L-36 243.6Z"/></clipPath>
+<filter id="blur" filterUnits="userSpaceOnUse" x="-80" y="-60" width="340" height="520" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<g transform="translate(18 -212)">
+<path fill="url(#deep)" d="M-36 0H210V400H-36Z"/>
+<g clip-path="url(#deepside)"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#0E2A42" stroke-opacity="0.28" stroke-width="16" filter="url(#blur)"/></g>
+<path fill="url(#sheet)" d="M-36 0H180V118C150 156 104 214 0 236L-36 243.6Z"/>
+<g clip-path="url(#sheetside)"><path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#A9CBE2" stroke-opacity="0.28" stroke-width="12" filter="url(#blur)"/></g>
+<path d="M210 80L180 118C150 156 104 214 0 236L-36 243.6" fill="none" stroke="#DCEBF5" stroke-opacity=".7" stroke-width="1.5"/>
+</g>
+<g fill="#5FA3AE"><rect x="15" y="44" width="150" height="54" rx="18"/></g><g fill="#B59A62"><rect x="15" y="108" width="150" height="54" rx="18"/></g>
+<rect x="25" y="54" width="34" height="34" rx="9" fill="#12C2C9"/><rect x="25" y="118" width="34" height="34" rx="9" fill="#FFC21A"/>
+<g fill="#FFF"><rect x="69" y="58" width="62" height="11.25" rx="5.625"/><rect x="69" y="122" width="44" height="11.25" rx="5.625"/></g>
+<g fill="#FFF" fill-opacity=".55"><rect x="69" y="75" width="84" height="9" rx="4.5"/><rect x="69" y="139" width="76" height="9" rx="4.5"/></g>
+</svg>

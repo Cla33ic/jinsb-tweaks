@@ -57,6 +57,17 @@
    "file": "packages/com.cla33ic.locklyrics-1.2.json",
    "sha256": "034ee77715d5a0fcdf610ecc24e2d79f508adb6fec68ad22ed37a19ae79a6eab",
    "icon": "icons/com.cla33ic.locklyrics.png"
+  },
+  {
+   "id": "com.cla33ic.notitint",
+   "name": "NotiTint",
+   "version": "1.0",
+   "author": "cla33ic",
+   "description": "Tints the glass of each notification with the main color of its app's icon: on the lock screen, in Notification Center, and in banners.",
+   "section": "Lock Screen",
+   "file": "packages/com.cla33ic.notitint-1.0.json",
+   "sha256": "3ee70a91ecba74da840c750c5cb3df5ceccf67d2b58383bdd6ea4fe7b74b33d7",
+   "icon": "icons/com.cla33ic.notitint.png"
   }
  ],
  "icon": "icon.png"
